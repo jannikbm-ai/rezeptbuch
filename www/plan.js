@@ -20,7 +20,7 @@ const short=k=>parseKey(k).toLocaleDateString("de-DE",{day:"numeric",month:"shor
 const longD=k=>parseKey(k).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"});
 const mealName=m=>(TR.MEALS.find(x=>x[0]===m)||TR.MEALS[3])[1];
 const TYPES=[["training","Training"],["essen","Essen"],["notiz","Notiz"]];
-let week=monday(today());
+let week=monday(today()),mode=(store.get("rb-plan-view","woche")==="monat")?"monat":"woche",month=today().slice(0,7)+"-01";
 
 const occurs=(it,k)=>it.repeat==="weekly"?(k>=it.date&&parseKey(k).getDay()===parseKey(it.date).getDay()&&!(it.skip||[]).includes(k)):it.date===k;
 const itemsOn=k=>P.items.filter(it=>occurs(it,k)).sort((a,b)=>TYPES.findIndex(t=>t[0]===a.type)-TYPES.findIndex(t=>t[0]===b.type)||"fmas".indexOf(a.meal||"s")-"fmas".indexOf(b.meal||"s"));
@@ -46,24 +46,46 @@ function itemHtml(it,k){
  else{sub=it.text?esc(it.text):"";act=`<button class="chk${done?" on":""}" data-pnote="${esc(it.id)}" data-day="${k}" aria-pressed="${done}" aria-label="${done?"Nicht erledigt":"Erledigt"}">✓</button>`}
  return `<li class="pit${done?" done":""}"><span class="ptag t-${it.type}">${t}</span><button class="pinfo" data-pedit="${esc(it.id)}" data-day="${k}" aria-label="${esc(it.name)} bearbeiten"><b>${esc(it.name)}</b><small>${sub}${it.repeat?" · jede Woche":""}</small></button><span class="pact">${act}</span></li>`;
 }
+const monthLabel=()=>parseKey(month).toLocaleDateString("de-DE",{month:"long",year:"numeric"});
+const addMonths=(k,n)=>{const d=parseKey(k);d.setDate(1);d.setMonth(d.getMonth()+n);return dkey(d)};
+const modeSeg=()=>`<div class="seg pmode" role="group" aria-label="Ansicht"><button data-pmode="woche" aria-pressed="${mode==="woche"}">Woche</button><button data-pmode="monat" aria-pressed="${mode==="monat"}">Monat</button></div>`;
+function drawMonth(b){
+ document.getElementById("pweek").textContent=monthLabel();
+ document.getElementById("pprev").setAttribute("aria-label","Vorheriger Monat");document.getElementById("pnext").setAttribute("aria-label","Nächster Monat");
+ const t=today(),first=monday(month),m=month.slice(0,7);
+ const last=shift(addMonths(month,1),-1),end=shift(monday(last),6);
+ const days=[];for(let k=first;k<=end;k=shift(k,1))days.push(k);
+ b.innerHTML=`${modeSeg()}${m===t.slice(0,7)?"":`<div class="acts"><button class="mini" id="pnow">Zum aktuellen Monat</button></div>`}
+ <section class="box pmonth"><div class="mgrid" role="grid" aria-label="${esc(monthLabel())}">
+ ${["Mo","Di","Mi","Do","Fr","Sa","So"].map(d=>`<span class="mwd" role="columnheader">${d}</span>`).join("")}
+ ${days.map(k=>{const list=itemsOn(k),out=k.slice(0,7)!==m;
+  const dots=list.slice(0,4).map(it=>`<i class="dot d-${it.type}${isDone(it,k)?" ok":""}"></i>`).join("")+(list.length>4?`<i class="more">+${list.length-4}</i>`:"");
+  const lab=`${longD(k)}: ${list.length?list.map(it=>(TYPES.find(x=>x[0]===it.type)[1])+" "+it.name+(isDone(it,k)?" (erledigt)":"")).join(", "):"nichts geplant"}`;
+  return `<button class="mday${k===t?" today":""}${out?" out":""}${list.length?" has":""}" data-pday="${k}" aria-label="${esc(lab)}"><span class="mnum">${parseKey(k).getDate()}</span><span class="mdots">${dots}</span></button>`}).join("")}
+ </div><p class="mleg"><span><i class="dot d-training"></i>Training</span><span><i class="dot d-essen"></i>Essen</span><span><i class="dot d-notiz"></i>Notiz</span><span><i class="dot d-training ok"></i>Gefüllt = erledigt</span></p></section>`;
+}
 function draw(){
  const b=document.getElementById("pbody");if(!b)return;
+ if(mode==="monat")return drawMonth(b);
+ document.getElementById("pprev").setAttribute("aria-label","Vorherige Woche");document.getElementById("pnext").setAttribute("aria-label","Nächste Woche");
  document.getElementById("pweek").textContent=weekLabel();
  const t=today(),cur=monday(t)===week;
  const days=[...Array(7)].map((_,i)=>shift(week,i));
- b.innerHTML=`${cur?"":`<div class="acts"><button class="mini" id="pnow">Zur aktuellen Woche</button></div>`}
+ b.innerHTML=`${modeSeg()}${cur?"":`<div class="acts"><button class="mini" id="pnow">Zur aktuellen Woche</button></div>`}
  <div class="pdays">${days.map(k=>{const list=itemsOn(k),tk=TR.dayKcal(k);
-  return `<section class="box pday${k===t?" today":""}${k<t?" past":""}"><div class="mhead"><h3>${WD[parseKey(k).getDay()]}</h3><span>${k===t?"Heute, ":""}${short(k)}</span></div>
+  return `<section class="box pday${k===t?" today":""}${k<t?" past":""}" id="pd-${k}"><div class="mhead"><h3>${WD[parseKey(k).getDay()]}</h3><span>${k===t?"Heute, ":""}${short(k)}</span></div>
   ${list.length?`<ul class="plist">${list.map(it=>itemHtml(it,k)).join("")}</ul>`:`<p class="note">Noch nichts geplant.</p>`}
   ${tk.kcal?`<p class="note">Im Tracker: ${n0(tk.kcal)} kcal · ${n1(tk.prot)} g Eiweiß</p>`:""}
   <button class="addbtn" data-padd="${k}">+ Planen</button></section>`}).join("")}</div>`;
 }
 function bind(){
  draw();
- document.getElementById("pprev").addEventListener("click",()=>{week=shift(week,-7);draw()});
- document.getElementById("pnext").addEventListener("click",()=>{week=shift(week,7);draw()});
+ document.getElementById("pprev").addEventListener("click",()=>{if(mode==="monat")month=addMonths(month,-1);else week=shift(week,-7);draw()});
+ document.getElementById("pnext").addEventListener("click",()=>{if(mode==="monat")month=addMonths(month,1);else week=shift(week,7);draw()});
  document.getElementById("pbody").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(b.id==="pnow"){week=monday(today());draw()}
+  if(b.id==="pnow"){week=monday(today());month=today().slice(0,7)+"-01";draw()}
+  else if(d.pmode){if(mode===d.pmode)return;mode=d.pmode;store.set("rb-plan-view",mode);if(mode==="monat")month=shift(week,3).slice(0,7)+"-01";else if(monday(today()).slice(0,7)!==month.slice(0,7)&&week.slice(0,7)!==month.slice(0,7))week=monday(month);draw()}
+  else if(d.pday){mode="woche";store.set("rb-plan-view",mode);week=monday(d.pday);draw();const el=document.getElementById("pd-"+d.pday);if(el){el.scrollIntoView({block:"start"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1200)}}
   else if(d.padd)openSheet({date:d.padd});
   else if(d.pedit){const it=P.items.find(x=>x.id===d.pedit);if(it)openSheet({item:it,day:d.day})}
   else if(d.pstart){const it=P.items.find(x=>x.id===d.pstart);if(!it)return;const r=TRN.start(it.ref);
