@@ -10,6 +10,8 @@ www/                  Die App selbst (läuft so, wie sie ist, ohne Build-Schritt
   styles.css          Aussehen
   app.js              Logik und Illustrationen
   gate.js             Einladungscode-Abfrage, entschlüsselt die Rezepte
+  tracker.js          Kalorientracker (Tagesübersicht, Ziele, Hinzufügen, Online-Suche)
+  data/lebensmittel.js Lebensmittelliste für den Tracker (Durchschnittswerte pro 100 g/ml)
   data/rezepte.enc.js Rezepte, verschlüsselt mit dem Einladungscode
   fonts/              Schriften lokal (Fraunces, Figtree, SIL OFL 1.1), kein Google-Server
   icons/              App-Icons 32 bis 1024 px

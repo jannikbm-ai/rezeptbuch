@@ -344,7 +344,7 @@ function detail(r){
  <main class="wrap cols"><aside class="side">
  <div class="box"><div class="srow"><h3 style="margin:0">Zutaten</h3><div class="stepper"><button id="minus" aria-label="Weniger Portionen">−</button><output id="por" aria-live="polite">${port(n)}</output><button id="plus" aria-label="Mehr Portionen">+</button></div></div>
  <ul class="ing">${r.zutaten.map((z,i)=>`<li><label><input type="checkbox" id="z-${i}"${(checked[r.id]||{})[i]?" checked":""}><span class="amt">${z[0]==null?"":fmt(z[0]*f,z[1])}</span><span>${esc(z[2])}</span></label></li>`).join("")}</ul>
- <div class="acts"><button class="mini" id="copy">Einkaufsliste kopieren</button><button class="mini" id="uncheck">Haken entfernen</button></div><p class="msg" id="msg" aria-live="polite"></p></div>
+ <div class="acts"><button class="mini" id="copy">Einkaufsliste kopieren</button><button class="mini" id="uncheck">Haken entfernen</button><button class="mini track" id="track">In Tracker eintragen</button></div><p class="msg" id="msg" aria-live="polite"></p></div>
  <div class="box"><h3>Nährwerte</h3><div class="kcal"><b>${nw.kcal}</b><span>kcal pro Portion</span></div>
  <div class="split" aria-hidden="true">${NUT.filter(x=>x[3]).map(x=>`<i style="width:${nw[x[0]]*x[3]/tot*100}%;background:${x[2]}"></i>`).join("")}</div>
  <div class="legend">${NUT.filter(x=>x[3]).map(x=>`<span><i style="background:${x[2]}"></i>${x[1]} ${Math.round(nw[x[0]]*x[3]/tot*100)}&#8239;%</span>`).join("")}</div>
@@ -362,9 +362,19 @@ function toggleFav(id){ov[id]=!isFav(id);store.set("rb-fav-ov",ov)}
 let wake=null,wantWake=false;
 const releaseWake=()=>{wantWake=false;if(wake){const w=wake;wake=null;w.release().catch(()=>{})}};
 const getWake=async wb=>{wake=await navigator.wakeLock.request("screen");wantWake=true;wb.setAttribute("aria-pressed","true");wake.addEventListener("release",()=>{wake=null;if(!wantWake)wb.setAttribute("aria-pressed","false")})};
+const TR=window.createTracker({REZEPTE,esc,store});
+const tabs=document.createElement("nav");tabs.className="tabbar";tabs.setAttribute("aria-label","Bereiche");
+tabs.innerHTML=`<button data-go="rezepte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg><span>Rezepte</span></button><button data-go="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8h-8z" fill="currentColor"/></svg><span>Tracker</span></button>`;
+document.body.appendChild(tabs);
+tabs.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;
+ if(b.dataset.go==="tracker"){if(location.hash!=="#tracker"){if(!location.hash.slice(1))listY=window.scrollY;location.hash="tracker"}}
+ else if(location.hash.slice(1)){fromList=false;location.hash=""}else window.scrollTo({top:0,behavior:"smooth"})});
+const setTab=t=>tabs.querySelectorAll("[data-go]").forEach(b=>b.dataset.go===t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
 function render(){
  const id=location.hash.slice(1),r=REZEPTE.find(x=>x.id===id);
- releaseWake();
+ releaseWake();TR.close();
+ if(id==="tracker"){fromList=false;setTab("tracker");app.innerHTML=TR.view();document.title="Tracker · Rezeptbuch";TR.bind();window.scrollTo(0,0);return}
+ setTab("rezepte");
  if(r){app.innerHTML=detail(r);document.title=r.titel+" · Rezeptbuch";bindDetail(r);window.scrollTo(0,0)}
  else{fromList=false;app.innerHTML=list();document.title="Rezeptbuch";cards();bindList();window.scrollTo(0,listY)}
 }
@@ -388,6 +398,7 @@ function bindDetail(r){
  const msg=t=>{const m=document.getElementById("msg");m.textContent=t;clearTimeout(m._t);m._t=setTimeout(()=>m.textContent="",4000)};
  const ck=checked[r.id]||(checked[r.id]={}),dn=done[r.id]||(done[r.id]={});
  app.querySelectorAll(".ing input").forEach((inp,i)=>inp.addEventListener("change",()=>{ck[i]=inp.checked}));
+ document.getElementById("track").addEventListener("click",()=>TR.addRecipe(r.id,1));
  document.getElementById("uncheck").addEventListener("click",()=>{app.querySelectorAll(".ing input").forEach((inp,i)=>{inp.checked=false;ck[i]=false});app.querySelectorAll(".steps li").forEach((li,i)=>{li.classList.remove("done");dn[i]=false});msg("Alle Haken entfernt.")});
  document.getElementById("copy").addEventListener("click",()=>{const f=(servings[r.id]||r.portionen)/r.portionen;
   const txt=r.titel+" ("+port(servings[r.id]||r.portionen)+")\n"+r.zutaten.filter((z,i)=>!ck[i]).map(z=>"- "+(z[0]==null?"":fmt(z[0]*f,z[1])+" ")+z[2]).join("\n");
