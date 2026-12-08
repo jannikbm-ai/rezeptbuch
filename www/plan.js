@@ -28,7 +28,7 @@ const isDone=(it,k)=>it.type==="training"?TRN.doneOn(k).includes(it.ref):!!(it.d
 
 /* ===== Ansicht ===== */
 function view(){
- return `<header class="top"><div class="wrap thead"><div><h1>Plan</h1><p>Trainings und Essen für die Woche planen. Mit einem Tipp startest du das Training oder trägst das Essen in den Tracker ein.</p></div>
+ return `<header class="top"><div class="wrap thead phead"><div><h1>Plan</h1><p>Trainings und Essen für die Woche planen. Mit einem Tipp startest du das Training oder trägst das Essen in den Tracker ein.</p></div>
  <div class="daynav"><button id="pprev" aria-label="Vorherige Woche">‹</button><b id="pweek"></b><button id="pnext" aria-label="Nächste Woche">›</button></div></div></header>
  <main class="wrap pmain" id="pbody"></main>`;
 }
@@ -71,43 +71,65 @@ function draw(){
  document.getElementById("pweek").textContent=weekLabel();
  const t=today(),cur=monday(t)===week;
  const days=[...Array(7)].map((_,i)=>shift(week,i));
+ const WS=["So","Mo","Di","Mi","Do","Fr","Sa"];
  b.innerHTML=`${modeSeg()}${cur?"":`<div class="acts"><button class="mini" id="pnow">Zur aktuellen Woche</button></div>`}
- <div class="pdays">${days.map(k=>{const list=itemsOn(k),tk=TR.dayKcal(k);
-  return `<section class="box pday${k===t?" today":""}${k<t?" past":""}" id="pd-${k}"><div class="mhead"><h3>${WD[parseKey(k).getDay()]}</h3><span>${k===t?"Heute, ":""}${short(k)}</span></div>
-  ${list.length?`<ul class="plist">${list.map(it=>itemHtml(it,k)).join("")}</ul>`:`<p class="note">Noch nichts geplant.</p>`}
-  ${tk.kcal?`<p class="note">Im Tracker: ${n0(tk.kcal)} kcal · ${n1(tk.prot)} g Eiweiß</p>`:""}
-  <button class="addbtn" data-padd="${k}">+ Planen</button></section>`}).join("")}</div>`;
+ <ol class="pweek">${days.map(k=>{const list=itemsOn(k),d=parseKey(k);
+  const lab=`${longD(k)}: ${list.length?list.map(it=>(TYPES.find(x=>x[0]===it.type)[1])+" "+it.name+(isDone(it,k)?" (erledigt)":"")).join(", "):"nichts geplant"}. Antippen für Details.`;
+  return `<li class="prow${k===t?" today":""}${k<t?" past":""}" id="pd-${k}"><button class="popen" data-pdayopen="${k}" aria-label="${esc(lab)}"><span class="pdate"><b>${WS[d.getDay()]}</b><span>${d.getDate()}.</span></span>
+   <span class="pchips">${list.length?list.slice(0,list.length>3?2:3).map(it=>`<span class="pc c-${it.type}${isDone(it,k)?" ok":""}">${isDone(it,k)?"✓ ":""}${esc(it.name)}</span>`).join("")+(list.length>3?`<span class="pc c-more">+${list.length-2}</span>`:""):`<span class="pempty">–</span>`}</span></button>
+   <button class="padd" data-padd="${k}" aria-label="${esc(longD(k))} planen">+</button></li>`}).join("")}</ol>
+ <p class="note phint">Tippe auf einen Tag für Details, zum Starten und Eintragen.</p>`;
+}
+/* Tagesdetails als Blatt */
+let dayOpen=null;
+function openDay(k){
+ closeSheet();dayOpen=k;
+ sheet=document.createElement("div");sheet.className="sheet";sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label",longD(k));
+ sheet.innerHTML=`<div class="sbox"><div class="shead"><b class="smeal">${esc(longD(k))}</b><button class="sclose" id="pclose" aria-label="Schließen">×</button></div><div class="sinner" id="pin"></div></div>`;
+ document.body.appendChild(sheet);unfit=window.rbFitSheet(sheet);document.body.classList.add("noscroll");document.addEventListener("keydown",onKey);
+ sheet.addEventListener("click",e=>{if(e.target===sheet){closeSheet();return}if(e.target.closest("#pclose")){closeSheet();return}onAct(e)});
+ paintDay();
+}
+function paintDay(){
+ if(!sheet||!dayOpen)return;const k=dayOpen,list=itemsOn(k),tk=TR.dayKcal(k);
+ sheet.querySelector("#pin").innerHTML=`${list.length?`<ul class="plist">${list.map(it=>itemHtml(it,k)).join("")}</ul>`:`<p class="note">Noch nichts geplant.</p>`}
+ ${tk.kcal?`<p class="note">Im Tracker: ${n0(tk.kcal)} kcal · ${n1(tk.prot)} g Eiweiß</p>`:""}
+ <button class="addbtn" data-padd="${k}">+ Planen</button>`;
+}
+const refresh=()=>{draw();paintDay()};
+function onAct(e){const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(b.id==="pnow"){week=monday(today());month=today().slice(0,7)+"-01";draw()}
+  else if(d.pmode){if(mode===d.pmode)return;mode=d.pmode;store.set("rb-plan-view",mode);if(mode==="monat")month=shift(week,3).slice(0,7)+"-01";else if(monday(today()).slice(0,7)!==month.slice(0,7)&&week.slice(0,7)!==month.slice(0,7))week=monday(month);draw()}
+  else if(d.pday){mode="woche";store.set("rb-plan-view",mode);week=monday(d.pday);draw();openDay(d.pday)}
+  else if(d.pdayopen)openDay(d.pdayopen);
+  else if(d.padd)openSheet({date:d.padd,fromDay:dayOpen});
+  else if(d.pedit){const it=P.items.find(x=>x.id===d.pedit);if(it)openSheet({item:it,day:d.day,fromDay:dayOpen})}
+  else if(d.pstart){const it=P.items.find(x=>x.id===d.pstart);if(!it)return;const r=TRN.start(it.ref);
+   if(r==="aktiv"){closeSheet();toast("Es läuft schon ein Training. Beende es zuerst.");location.hash="training";return}
+   if(r==="leer"){toast("Dieser Trainingstag hat keine Übungen.");return}
+   closeSheet();location.hash="training"}
+  else if(d.peat){const it=P.items.find(x=>x.id===d.peat);if(!it)return;const en=TR.addEntry(it.ref,it.amount,it.meal,d.day);
+   if(!en){toast("Das Lebensmittel gibt es nicht mehr.");return}
+   (it.done=it.done||{})[d.day]=en.id;save();refresh();toast(`Eingetragen: ${it.name} bei ${mealName(it.meal)} (${short(d.day)}).`)}
+  else if(d.pnote){const it=P.items.find(x=>x.id===d.pnote);if(!it)return;it.done=it.done||{};if(it.done[d.day])delete it.done[d.day];else it.done[d.day]=true;save();refresh()}
 }
 function bind(){
  draw();
  document.getElementById("pprev").addEventListener("click",()=>{if(mode==="monat")month=addMonths(month,-1);else week=shift(week,-7);draw()});
  document.getElementById("pnext").addEventListener("click",()=>{if(mode==="monat")month=addMonths(month,1);else week=shift(week,7);draw()});
- document.getElementById("pbody").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(b.id==="pnow"){week=monday(today());month=today().slice(0,7)+"-01";draw()}
-  else if(d.pmode){if(mode===d.pmode)return;mode=d.pmode;store.set("rb-plan-view",mode);if(mode==="monat")month=shift(week,3).slice(0,7)+"-01";else if(monday(today()).slice(0,7)!==month.slice(0,7)&&week.slice(0,7)!==month.slice(0,7))week=monday(month);draw()}
-  else if(d.pday){mode="woche";store.set("rb-plan-view",mode);week=monday(d.pday);draw();const el=document.getElementById("pd-"+d.pday);if(el){el.scrollIntoView({block:"start"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1200)}}
-  else if(d.padd)openSheet({date:d.padd});
-  else if(d.pedit){const it=P.items.find(x=>x.id===d.pedit);if(it)openSheet({item:it,day:d.day})}
-  else if(d.pstart){const it=P.items.find(x=>x.id===d.pstart);if(!it)return;const r=TRN.start(it.ref);
-   if(r==="aktiv"){toast("Es läuft schon ein Training. Beende es zuerst.");location.hash="training";return}
-   if(r==="leer"){toast("Dieser Trainingstag hat keine Übungen.");return}
-   location.hash="training"}
-  else if(d.peat){const it=P.items.find(x=>x.id===d.peat);if(!it)return;const en=TR.addEntry(it.ref,it.amount,it.meal,d.day);
-   if(!en){toast("Das Lebensmittel gibt es nicht mehr.");return}
-   (it.done=it.done||{})[d.day]=en.id;save();draw();toast(`Eingetragen: ${it.name} bei ${mealName(it.meal)} (${short(d.day)}).`)}
-  else if(d.pnote){const it=P.items.find(x=>x.id===d.pnote);if(!it)return;it.done=it.done||{};if(it.done[d.day])delete it.done[d.day];else it.done[d.day]=true;save();draw()}
- });
+ document.getElementById("pbody").addEventListener("click",onAct);
 }
 
 /* ===== Blatt: planen und bearbeiten ===== */
 let sheet=null,S=null,unfit=null;
-function closeSheet(){if(!sheet)return;if(unfit)unfit();unfit=null;sheet.remove();sheet=null;document.body.classList.remove("noscroll");document.removeEventListener("keydown",onKey)}
+function closeSheet(){dayOpen=null;if(!sheet)return;if(unfit)unfit();unfit=null;sheet.remove();sheet=null;document.body.classList.remove("noscroll");document.removeEventListener("keydown",onKey)}
 const onKey=e=>{if(e.key==="Escape")closeSheet()};
 function openSheet(o){
  closeSheet();
- const it=o.item;
+ const it=o.item,back=o.fromDay||null;
  S=it?{id:it.id,type:it.type,date:it.date,day:o.day,repeat:!!it.repeat,ref:it.ref,name:it.name,meal:it.meal||"m",amount:it.amount,unit:it.unit,text:it.text||"",q:""}
   :{id:null,type:TRN.plans().length?"training":"essen",date:o.date,repeat:false,ref:null,name:"",meal:"m",amount:null,unit:null,text:"",q:""};
+ S.back=back;
  sheet=document.createElement("div");sheet.className="sheet";sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label",it?"Eintrag bearbeiten":"Planen");
  sheet.innerHTML=`<div class="sbox"><div class="shead"><b class="smeal">${it?"Eintrag bearbeiten":"Planen"}</b><button class="sclose" id="pclose" aria-label="Schließen">×</button></div><div class="sinner" id="pin"></div></div>`;
  document.body.appendChild(sheet);unfit=window.rbFitSheet(sheet);document.body.classList.add("noscroll");document.addEventListener("keydown",onKey);
@@ -169,11 +191,11 @@ function paint(){
   if(S.id){const it=P.items.find(x=>x.id===S.id);if(!it)return;const keep={done:it.type===o.type&&it.ref===o.ref?it.done:{},skip:it.skip||[]};
    ["ref","amount","unit","meal","text"].forEach(f=>delete it[f]);Object.assign(it,o,keep)}
   else P.items.push(Object.assign({id:uid(),done:{},skip:[]},o));
-  save();const wk=monday(S.date);closeSheet();week=wk;draw();toast(S.id?"Gespeichert.":`Geplant für ${longD(S.date)}.`)});
- const del=$("#pdel");if(del)del.addEventListener("click",()=>{const i=P.items.findIndex(x=>x.id===S.id);if(i<0)return;const [gone]=P.items.splice(i,1);save();closeSheet();draw();
-  toast(`„${gone.name}“ gelöscht.`,()=>{P.items.splice(i,0,gone);save();draw()})});
- const sk=$("#pskip");if(sk)sk.addEventListener("click",()=>{const it=P.items.find(x=>x.id===S.id);if(!it)return;const day=S.day;(it.skip=it.skip||[]).push(day);save();closeSheet();draw();
-  toast(`Am ${short(day)} entfernt.`,()=>{it.skip=it.skip.filter(x=>x!==day);save();draw()})});
+  save();const wk=monday(S.date),bk=S.back,dt=S.date;closeSheet();week=wk;draw();if(bk)openDay(dt);toast(S.id?"Gespeichert.":`Geplant für ${longD(dt)}.`)});
+ const del=$("#pdel");if(del)del.addEventListener("click",()=>{const i=P.items.findIndex(x=>x.id===S.id);if(i<0)return;const [gone]=P.items.splice(i,1);save();const bk=S.back;closeSheet();draw();if(bk)openDay(bk);
+  toast(`„${gone.name}“ gelöscht.`,()=>{P.items.splice(i,0,gone);save();refresh()})});
+ const sk=$("#pskip");if(sk)sk.addEventListener("click",()=>{const it=P.items.find(x=>x.id===S.id);if(!it)return;const day=S.day,bk=S.back;(it.skip=it.skip||[]).push(day);save();closeSheet();draw();if(bk)openDay(bk);
+  toast(`Am ${short(day)} entfernt.`,()=>{it.skip=it.skip.filter(x=>x!==day);save();refresh()})});
 }
 return {view,bind,close:closeSheet};
 };
