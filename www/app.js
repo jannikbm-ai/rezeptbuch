@@ -363,16 +363,18 @@ let wake=null,wantWake=false;
 const releaseWake=()=>{wantWake=false;if(wake){const w=wake;wake=null;w.release().catch(()=>{})}};
 const getWake=async wb=>{wake=await navigator.wakeLock.request("screen");wantWake=true;wb.setAttribute("aria-pressed","true");wake.addEventListener("release",()=>{wake=null;if(!wantWake)wb.setAttribute("aria-pressed","false")})};
 const TR=window.createTracker({REZEPTE,esc,store});
+const TRN=window.createTraining({esc,store,toast:TR.toast});
 const tabs=document.createElement("nav");tabs.className="tabbar";tabs.setAttribute("aria-label","Bereiche");
-tabs.innerHTML=`<button data-go="rezepte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg><span>Rezepte</span></button><button data-go="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8h-8z" fill="currentColor"/></svg><span>Tracker</span></button>`;
+tabs.innerHTML=`<button data-go="rezepte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg><span>Rezepte</span></button><button data-go="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8h-8z" fill="currentColor"/></svg><span>Tracker</span></button><button data-go="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Training</span></button>`;
 document.body.appendChild(tabs);
 tabs.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;
- if(b.dataset.go==="tracker"){if(location.hash!=="#tracker"){if(!location.hash.slice(1))listY=window.scrollY;location.hash="tracker"}}
+ if(b.dataset.go!=="rezepte"){if(location.hash!=="#"+b.dataset.go){if(!location.hash.slice(1))listY=window.scrollY;location.hash=b.dataset.go}else window.scrollTo({top:0,behavior:"smooth"})}
  else if(location.hash.slice(1)){fromList=false;location.hash=""}else window.scrollTo({top:0,behavior:"smooth"})});
 const setTab=t=>tabs.querySelectorAll("[data-go]").forEach(b=>b.dataset.go===t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
 function render(){
  const id=location.hash.slice(1),r=REZEPTE.find(x=>x.id===id);
- releaseWake();TR.close();
+ releaseWake();TR.close();TRN.close();
+ if(id==="training"){fromList=false;setTab("training");app.innerHTML=TRN.view();document.title="Training · Rezeptbuch";TRN.bind();window.scrollTo(0,0);return}
  if(id==="tracker"){fromList=false;setTab("tracker");app.innerHTML=TR.view();document.title="Tracker · Rezeptbuch";TR.bind();window.scrollTo(0,0);return}
  setTab("rezepte");
  if(r){app.innerHTML=detail(r);document.title=r.titel+" · Rezeptbuch";bindDetail(r);window.scrollTo(0,0)}

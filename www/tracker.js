@@ -213,7 +213,7 @@ function paintQuick(box){
   (T.days[S.day]=T.days[S.day]||[]).push({id:uid(),name,amount:1,unit:"Portion",kcal:k,prot:p,meal:S.meal,src:"schnell"});save();
   const msg=`Eingetragen bei ${mealName(S.meal)} (${dayLabel(S.day)}).`;closeSheet();draw();toast(msg)});
 }
-return {view,bind,
+return {view,bind,toast,
  addRecipe(id,portions){openSheet({itemKey:"rz:"+id,amount:portions||1,day:today()});if(S)S.itemKeyFixed=true;if(sheet)paint()},
  close:closeSheet};
 };
