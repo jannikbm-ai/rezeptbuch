@@ -10,7 +10,8 @@ window.rbFitSheet=function(el){
 window.createTracker=function(ctx){
 const {REZEPTE,esc,store}=ctx;
 const KEY="rb-tracker";
-const T=Object.assign({goals:{kcal:2000,prot:120},days:{},custom:[],recent:[]},store.get(KEY,{})||{});
+const T=Object.assign({goals:{kcal:2000,prot:120},days:{},custom:[],recent:[],dishes:[]},store.get(KEY,{})||{});
+if(!Array.isArray(T.dishes))T.dishes=[];
 const save=()=>store.set(KEY,T);
 const MEALS=[["f","Frühstück"],["m","Mittagessen"],["a","Abendessen"],["s","Snacks"]];
 const mealName=k=>(MEALS.find(m=>m[0]===k)||MEALS[3])[1];
@@ -35,7 +36,12 @@ const parsePortions=s=>(s||"").split("|").filter(Boolean).map(p=>{const i=p.last
 const DB=(window.LEBENSMITTEL||[]).map(a=>({key:"db:"+a[0],name:a[0],cat:a[1],kcal:a[2],prot:a[3],unit:a[4],base:100,portions:parsePortions(a[5]),src:"db"}));
 const RZ=REZEPTE.map(r=>({key:"rz:"+r.id,name:r.titel,cat:"Rezept",kcal:r.naehrwerte.kcal,prot:r.naehrwerte.eiweiss,unit:"Portion",base:1,portions:[["1 Portion",1],["½ Portion",0.5],["2 Portionen",2]],src:"rezept"}));
 const customItems=()=>T.custom.map(c=>Object.assign({src:"eigen",cat:"Eigenes",base:100},c));
-const findItem=key=>DB.find(i=>i.key===key)||RZ.find(i=>i.key===key)||customItems().find(i=>i.key===key)||(T.recent.find(r=>r.key===key)||{}).item;
+/* Eigene Gerichte: mehrere Zutaten mit Mengen, Nährwerte als Summe, geteilt durch die Portionen */
+const dishTotal=d=>d.parts.reduce((s,p)=>({kcal:s.kcal+p.kcal,prot:s.prot+p.prot}),{kcal:0,prot:0});
+const dishItems=()=>T.dishes.map(d=>{const t=dishTotal(d),n=d.portions||1;
+ return{key:d.key,name:d.name,cat:"Gericht",kcal:t.kcal/n,prot:t.prot/n,unit:"Portion",base:1,src:"gericht",
+  portions:n>1?[["1 Portion",1],["½ Portion",0.5],["ganzes Gericht",n]]:[["1 Portion",1],["½ Portion",0.5],["2 Portionen",2]]}});
+const findItem=key=>DB.find(i=>i.key===key)||RZ.find(i=>i.key===key)||customItems().find(i=>i.key===key)||dishItems().find(i=>i.key===key)||(T.recent.find(r=>r.key===key)||{}).item;
 const norm=s=>String(s).toLowerCase().replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"ss").replace(/ae/g,"a").replace(/oe/g,"o").replace(/ue/g,"u");
 const amountText=(a,u)=>u==="Portion"?(a===1?"1 Portion":n1(a)+" Portionen"):n1(a)+" "+u;
 function remember(item){T.recent=[{key:item.key,item:item.src==="off"?item:undefined},...T.recent.filter(r=>r.key!==item.key)].slice(0,30)}
@@ -55,7 +61,7 @@ function body(){
  return `<section class="box tsum"><div class="big"><b>${n0(Math.abs(rest))}</b><span>${rest>=0?"kcal übrig":"kcal über dem Ziel"}</span></div>
  <div class="big bigp"><b>${n0(Math.max(0,g.prot-s.prot))}&#8239;g</b><span>${s.prot>=g.prot?"Eiweißziel erreicht":"Eiweiß fehlen noch"}</span></div>
  ${meter("Kalorien",s.kcal,g.kcal,"kcal","mk")}${meter("Eiweiß",s.prot,g.prot,"g","mp")}
- <div class="acts"><button class="mini" id="goalbtn" aria-expanded="false">Ziele ändern</button><button class="mini" id="quickbtn">Nur Kalorien eintragen</button></div>
+ <div class="acts"><button class="mini" id="goalbtn" aria-expanded="false">Ziele ändern</button><button class="mini" id="quickbtn">Nur Kalorien eintragen</button><button class="mini" id="dishbtn">Gericht bauen</button></div>
  <div class="goalform" id="goalform" hidden><label>Kalorienziel (kcal)<input id="gk" inputmode="numeric" value="${g.kcal}"></label><label>Eiweißziel (g)<input id="gp" inputmode="numeric" value="${g.prot}"></label><button class="gbtn" id="gsave">Speichern</button></div></section>
  <div class="meals">${MEALS.map(([k,name])=>{const l=list.filter(e=>e.meal===k),ms=sum(l);
   return `<section class="box meal"><div class="mhead"><h3>${name}</h3><span>${l.length?`${n0(ms.kcal)} kcal · ${n1(ms.prot)}&#8239;g Eiweiß`:""}</span></div>
@@ -83,6 +89,7 @@ function bind(){
    if(!(k>=800&&k<=6000)||!(p>=10&&p<=400)){toast("Bitte ein Kalorienziel zwischen 800 und 6000 und ein Eiweißziel zwischen 10 und 400 g eingeben.");return}
    T.goals={kcal:Math.round(k),prot:Math.round(p)};save();draw();toast("Ziele gespeichert.")}
   else if(t.id==="quickbtn")openSheet({meal:guessMeal(),pane:"quick"});
+  else if(t.id==="dishbtn")openSheet({meal:guessMeal(),pane:"dish"});
  });
 }
 
@@ -105,6 +112,7 @@ function openSheet(o){
  closeSheet();
  S={meal:o.meal||guessMeal(),day:o.day||(location.hash==="#tracker"?day:today()),q:"",tab:"alle",off:[],offState:"",pane:o.pane||"list",item:null,amount:null,onDone:o.onDone,ret:document.activeElement};
  if(o.itemKey){S.item=findItem(o.itemKey);S.pane="pick";S.amount=o.amount||1}
+ if(S.pane==="dish")S.dish={name:"",portions:1,parts:[]};
  sheet=document.createElement("div");sheet.className="sheet";sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Zum Tracker hinzufügen");
  sheet.innerHTML=`<div class="sbox"><div class="shead"><label class="smeal">Hinzufügen zu <select id="smeal">${MEALS.map(m=>`<option value="${m[0]}"${m[0]===S.meal?" selected":""}>${m[1]}</option>`).join("")}</select></label><span class="sday">${esc(dayLabel(S.day))}</span><button class="sclose" id="sclose" aria-label="Schließen">×</button></div><div class="sinner" id="sinner"></div></div>`;
  document.body.appendChild(sheet);unfit=window.rbFitSheet(sheet);document.body.classList.add("noscroll");document.addEventListener("keydown",onKey);
@@ -116,22 +124,23 @@ function openSheet(o){
 function results(){
  const q=norm(S.q.trim()),terms=q.split(/\s+/).filter(Boolean);
  const recent=T.recent.map(r=>findItem(r.key)).filter(Boolean);
- let pool={alle:[...recent,...customItems(),...DB,...RZ],zuletzt:recent,rezepte:RZ,eigene:customItems(),lebensmittel:DB}[S.tab]||[];
+ let pool={alle:[...recent,...dishItems(),...customItems(),...DB,...RZ],zuletzt:recent,gerichte:dishItems(),rezepte:RZ,eigene:customItems(),lebensmittel:DB}[S.tab]||[];
+ if(S.forDish)pool=pool.filter(i=>i.src!=="gericht");
  if(terms.length){pool=pool.filter(i=>{const t=norm(i.name+" "+i.cat);return terms.every(w=>t.includes(w))});
   const score=i=>{const n=norm(i.name);return n.startsWith(terms[0])?0:new RegExp("(^|[^a-z])"+terms[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).test(n)?1:2};
   pool=pool.map((i,k)=>[score(i),k,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}
  const seen=new Set();pool=pool.filter(i=>!seen.has(i.key)&&seen.add(i.key));
  return pool.slice(0,80);
 }
-const itemLine=i=>`<li><button class="ritem" data-key="${esc(i.key)}"><span><b>${esc(i.name)}</b><small>${esc(i.src==="rezept"?"Rezept, pro Portion":i.src==="off"?"Online-Katalog, pro 100 "+i.unit:i.cat+", pro 100 "+i.unit)}</small></span><span class="rv">${n0(i.kcal)} kcal<br><small>${n1(i.prot)}&#8239;g Eiweiß</small></span></button></li>`;
+const itemLine=i=>`<li><button class="ritem" data-key="${esc(i.key)}"><span><b>${esc(i.name)}</b><small>${esc(i.src==="gericht"?"Eigenes Gericht, pro Portion":i.src==="rezept"?"Rezept, pro Portion":i.src==="off"?"Online-Katalog, pro 100 "+i.unit:i.cat+", pro 100 "+i.unit)}</small></span><span class="rv">${n0(i.kcal)} kcal<br><small>${n1(i.prot)}&#8239;g Eiweiß</small></span></button></li>`;
 function paint(first){
  const box=sheet.querySelector("#sinner");
  if(S.pane==="list"){
   const res=results();
   box.innerHTML=`<div class="stick"><div class="search sfind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="sq" type="search" placeholder="Lebensmittel oder Rezept suchen" aria-label="Lebensmittel suchen" value="${esc(S.q)}" enterkeyhint="search"></div>
-  <div class="stabs" role="group" aria-label="Auswahl">${[["alle","Alle"],["zuletzt","Zuletzt"],["rezepte","Rezepte"],["lebensmittel","Lebensmittel"],["eigene","Eigene"]].map(t=>`<button class="chip" data-tab="${t[0]}" aria-pressed="${S.tab===t[0]}">${t[1]}</button>`).join("")}</div></div>
+  ${S.forDish?`<p class="note fordish">Zutat für „${esc(S.dish.name||"dein Gericht")}“ auswählen</p>`:""}<div class="stabs" role="group" aria-label="Auswahl">${[["alle","Alle"],["zuletzt","Zuletzt"],...(S.forDish?[]:[["gerichte","Gerichte"]]),["lebensmittel","Lebensmittel"],["rezepte","Rezepte"],["eigene","Eigene"]].map(t=>`<button class="chip" data-tab="${t[0]}" aria-pressed="${S.tab===t[0]}">${t[1]}</button>`).join("")}</div></div>
   <div id="sres">${resHtml(res)}</div>
-  <div class="acts"><button class="mini" data-pane="custom">Eigenes Lebensmittel anlegen</button><button class="mini" data-pane="quick">Nur Kalorien eintragen</button></div>`;
+  ${S.forDish?`<div class="acts"><button class="mini" data-pane="dish">← Zurück zum Gericht</button></div>`:`<div class="acts"><button class="mini" data-pane="dish">Gericht bauen</button><button class="mini" data-pane="custom">Eigenes Lebensmittel anlegen</button><button class="mini" data-pane="quick">Nur Kalorien eintragen</button></div>`}`;
   const inp=box.querySelector("#sq");
   inp.addEventListener("input",()=>{S.q=inp.value;S.off=[];S.offState="";box.querySelector("#sres").innerHTML=resHtml(results())});
   inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();inp.blur()}});
@@ -139,11 +148,12 @@ function paint(first){
  }else if(S.pane==="pick")paintPick(box);
  else if(S.pane==="custom")paintCustom(box);
  else if(S.pane==="quick")paintQuick(box);
+ else if(S.pane==="dish")paintDish(box);
  box.onclick=onSheetClick;
 }
 function resHtml(res){
  const q=S.q.trim(),online=q.length>=3&&S.tab!=="zuletzt"&&S.tab!=="rezepte"&&S.tab!=="eigene";
- return (res.length?`<ul class="rlist">${res.map(itemLine).join("")}</ul>`:`<p class="empty">Nichts gefunden${q?` für „${esc(q)}“`:""}.</p>`)
+ return (res.length?`<ul class="rlist">${res.map(itemLine).join("")}</ul>`:S.tab==="gerichte"&&!q?`<p class="empty">Noch keine eigenen Gerichte. Tippe unten auf „Gericht bauen“ und stell dir eins aus mehreren Zutaten zusammen.</p>`:`<p class="empty">Nichts gefunden${q?` für „${esc(q)}“`:""}.</p>`)
  +(online?`<div class="offbox">${S.off.length?`<h4>Aus dem Online-Katalog</h4><ul class="rlist">${S.off.map(itemLine).join("")}</ul>`:""}
   ${S.offState==="laden"?`<p class="note">Suche im Online-Katalog …</p>`:S.offState==="fehler"?`<p class="note">Der Online-Katalog ist gerade nicht erreichbar. Du kannst das Produkt mit den Werten von der Packung selbst anlegen.</p>`:S.offState==="leer"?`<p class="note">Im Online-Katalog nichts gefunden.</p>`:S.offState===""?`<button class="mini" id="offbtn">Supermarkt-Produkte online suchen</button><p class="note">Sucht bei Open Food Facts nach Markenprodukten aus deutschen Supermärkten. Dabei wird nur dein Suchbegriff übertragen.</p>`:""}</div>`:"");
 }
@@ -168,7 +178,11 @@ function onSheetClick(e){
  if(b.dataset.tab){S.tab=b.dataset.tab;S.off=[];S.offState="";paint()}
  else if(b.dataset.key){S.item=findItem(b.dataset.key)||S.off.find(i=>i.key===b.dataset.key);if(!S.item)return;
   S.amount=S.item.base===1?1:(S.item.portions[0]?S.item.portions[0][1]:100);S.pane="pick";paint()}
- else if(b.dataset.pane){S.pane=b.dataset.pane;paint()}
+ else if(b.dataset.pane){S.pane=b.dataset.pane;if(S.pane==="dish"){S.forDish=false;if(!S.dish)S.dish={name:"",portions:1,parts:[]}}paint()}
+ else if(b.dataset.addpart!=null){S.forDish=true;S.q="";S.tab="alle";S.off=[];S.offState="";S.pane="list";paint(true)}
+ else if(b.dataset.delpart!=null){S.dish.parts.splice(+b.dataset.delpart,1);paint()}
+ else if(b.dataset.editdish){const d=T.dishes.find(x=>x.key===b.dataset.editdish);if(!d)return;S.dish=JSON.parse(JSON.stringify(d));S.pane="dish";paint()}
+ else if(b.dataset.dishcancel!=null){S.dish=null;S.forDish=false;S.pane="list";paint()}
  else if(b.id==="offbtn")offSearch();
 }
 function paintPick(box){
@@ -181,11 +195,12 @@ function paintPick(box){
  <h3 class="pname">${esc(i.name)}</h3><p class="note">${i.base===1?`${n0(i.kcal)} kcal und ${n1(i.prot)} g Eiweiß pro Portion`:`${n0(i.kcal)} kcal und ${n1(i.prot)} g Eiweiß pro 100 ${i.unit}`}</p>
  <label class="amt">Menge<span class="arow"><input id="samt" inputmode="decimal" value="${String(S.amount).replace(".",",")}" aria-describedby="scalc"><span>${i.base===1?"Portionen":esc(i.unit)}</span></span></label>
  <div class="presets">${presets.map(p=>`<button class="chip" data-amt="${p[1]}">${esc(p[0])}${i.base===1||p[0]==="100 "+i.unit?"":` (${n1(p[1])} ${esc(i.unit)})`}</button>`).join("")}</div>
- <p class="scalc" id="scalc" aria-live="polite"></p><button class="gbtn wide" id="sadd">Hinzufügen</button>`;
+ <p class="scalc" id="scalc" aria-live="polite"></p><button class="gbtn wide" id="sadd">${S.forDish?"Zum Gericht hinzufügen":"Hinzufügen"}</button>${i.src==="gericht"&&!S.forDish?`<div class="acts"><button class="mini" data-editdish="${esc(i.key)}">Gericht bearbeiten</button></div>`:""}`;
  const inp=box.querySelector("#samt");
  inp.addEventListener("input",calc);
  box.querySelectorAll("[data-amt]").forEach(b=>b.addEventListener("click",()=>{inp.value=String(+b.dataset.amt).replace(".",",");calc()}));
  box.querySelector("#sadd").addEventListener("click",()=>{const a=calc();if(!(a>0))return;
+  if(S.forDish){S.dish.parts.push({key:i.key,name:i.name,amount:a,unit:i.base===1?"Portion":i.unit,kcal:i.kcal*a/i.base,prot:i.prot*a/i.base});S.forDish=false;S.q="";S.pane="dish";paint();return}
   const e={id:uid(),name:i.name,amount:a,unit:i.base===1?"Portion":i.unit,kcal:i.kcal*a/i.base,prot:i.prot*a/i.base,meal:S.meal,src:i.src,key:i.key};
   (T.days[S.day]=T.days[S.day]||[]).push(e);remember(i);save();
   const done=S.onDone,msg=`Eingetragen: ${i.name} bei ${mealName(S.meal)} (${dayLabel(S.day)}).`;closeSheet();draw();toast(msg);if(done)done(e)});
@@ -206,6 +221,35 @@ function paintCustom(box){
   if(!(p>=0&&p<=100)){m.textContent="Das Eiweiß pro 100 muss zwischen 0 und 100 g liegen.";return}
   const item={key:"eigen:"+uid(),name,kcal:k,prot:p,unit:u,portions:s>0?[["Portion",s]]:[]};
   T.custom.push(item);save();S.item=Object.assign({src:"eigen",cat:"Eigenes",base:100},item);S.amount=s>0?s:100;S.pane="pick";paint()});
+}
+function paintDish(box){
+ const d=S.dish,isEdit=!!d.key&&T.dishes.some(x=>x.key===d.key);
+ const tot=dishTotal(d),n=d.portions||1;
+ box.innerHTML=`<button class="back2" data-dishcancel>← Zur Suche</button><h3 class="pname">${isEdit?"Gericht bearbeiten":"Gericht bauen"}</h3>
+ <p class="note">Stell dein Gericht aus mehreren Zutaten zusammen. Coach rechnet die Nährwerte zusammen, und du trägst es später mit einem Tipp ein.</p>
+ <div class="form"><label>Name<input id="dn" maxlength="80" placeholder="z. B. Mein Protein-Frühstück" value="${esc(d.name)}"></label>
+ <label>Ergibt Portionen<input id="dp" inputmode="numeric" value="${n}"></label></div>
+ <h4 class="dhead">Zutaten</h4>
+ ${d.parts.length?`<ul class="elist">${d.parts.map((p,k)=>`<li><span><b>${esc(p.name)}</b><small>${esc(amountText(p.amount,p.unit))}</small></span><span class="ev">${n0(p.kcal)} kcal<br><small>${n1(p.prot)}&#8239;g Eiweiß</small></span><button class="del" data-delpart="${k}" aria-label="${esc(p.name)} entfernen">×</button></li>`).join("")}</ul>`:`<p class="note">Noch keine Zutaten.</p>`}
+ <button class="addbtn" data-addpart>+ Zutat hinzufügen</button>
+ <p class="scalc" id="dsum">${d.parts.length?`Gesamt <b>${n0(tot.kcal)}</b> kcal · <b>${n1(tot.prot)}&#8239;g</b> Eiweiß${n>1?`<br>Pro Portion <b>${n0(tot.kcal/n)}</b> kcal · <b>${n1(tot.prot/n)}&#8239;g</b> Eiweiß`:""}`:""}</p>
+ <p class="gmsg" id="dmsg" role="alert"></p><button class="gbtn wide" id="dsave">${isEdit?"Änderungen speichern":"Gericht speichern"}</button>
+ ${isEdit?`<div class="acts"><button class="mini" id="ddel">Gericht löschen</button></div>`:""}`;
+ const dn=box.querySelector("#dn"),dp=box.querySelector("#dp"),m=box.querySelector("#dmsg");
+ dn.addEventListener("input",()=>{d.name=dn.value});
+ dp.addEventListener("input",()=>{const v=num(dp.value);if(v>=1&&v<=50){d.portions=Math.round(v);const t=dishTotal(d);box.querySelector("#dsum").innerHTML=d.parts.length?`Gesamt <b>${n0(t.kcal)}</b> kcal · <b>${n1(t.prot)}&#8239;g</b> Eiweiß${d.portions>1?`<br>Pro Portion <b>${n0(t.kcal/d.portions)}</b> kcal · <b>${n1(t.prot/d.portions)}&#8239;g</b> Eiweiß`:""}`:""}});
+ box.querySelector("#dsave").addEventListener("click",()=>{
+  d.name=dn.value.trim();const v=num(dp.value);
+  if(!d.name){m.textContent="Bitte gib dem Gericht einen Namen.";dn.focus();return}
+  if(!(v>=1&&v<=50)){m.textContent="Die Portionen müssen zwischen 1 und 50 liegen.";dp.focus();return}
+  if(!d.parts.length){m.textContent="Füge mindestens eine Zutat hinzu.";return}
+  d.portions=Math.round(v);
+  const obj={key:d.key||"gericht:"+uid(),name:d.name,portions:d.portions,parts:d.parts};
+  const i=T.dishes.findIndex(x=>x.key===obj.key);if(i>=0)T.dishes[i]=obj;else T.dishes.push(obj);save();
+  S.dish=null;S.forDish=false;S.item=findItem(obj.key);S.amount=1;S.pane="pick";paint();toast(i>=0?"Gericht gespeichert.":"Gericht gespeichert. Du findest es unter „Gerichte“.")});
+ const del=box.querySelector("#ddel");
+ if(del)del.addEventListener("click",()=>{const i=T.dishes.findIndex(x=>x.key===d.key);if(i<0)return;const [gone]=T.dishes.splice(i,1);save();
+  S.dish=null;S.pane="list";S.tab="gerichte";paint();toast(`„${gone.name}“ gelöscht.`,()=>{T.dishes.splice(i,0,gone);save();if(sheet&&S.pane==="list")paint()})});
 }
 function paintQuick(box){
  box.innerHTML=`<button class="back2" data-pane="list">← Zur Suche</button><h3 class="pname">Nur Kalorien eintragen</h3><p class="note">Für ein Essen unterwegs, wenn du die Werte ungefähr kennst.</p>
