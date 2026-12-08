@@ -256,3 +256,65 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 #pform{margin-top:12px}
 .sfoot{padding:12px 16px;border-top:1px solid var(--line)}
 @media(min-width:760px){.runhead,.runacts,.trn>.acts{grid-column:1/-1}}
+/* Blätter: auf dem Handy oben angeschlagen, damit Suche und Treffer über der Tastatur bleiben */
+.sheet{height:100%;bottom:auto}
+.stick{position:sticky;top:-14px;z-index:2;background:var(--bg);margin:-14px -16px 0;padding:14px 16px 4px}
+@media(max-width:699px){.sheet{align-items:stretch}.sbox{max-height:none;height:100%;border-radius:0;padding-top:env(safe-area-inset-top)}}
+.sbox{min-height:0}
+/* Haupttrainings */
+.sect{font-size:24px;margin:4px 0 -6px}
+.star{width:44px;height:44px;border:0;border-radius:50%;background:var(--chip);font-size:22px;color:var(--soft);flex:none}
+.star[aria-pressed=true]{color:var(--saffron)}
+.plan .mhead{flex-wrap:nowrap}
+.plan.main{border-color:var(--basil)}
+.more>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.more .plans{margin-top:12px}
+.more .plan{border-color:var(--line)}
+.hint{margin:0}
+.mainck{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;min-height:44px}
+.mainck input{width:22px;height:22px;accent-color:var(--basil)}
+/* Auswertung */
+:root{--c-kcal:light-dark(#c47f00,#f4b10c);--c-prot:light-dark(#2f6b3a,#7fc28a);--c-train:light-dark(#c4402f,#ff8a73)}
+:root[data-theme=light]{--c-kcal:#c47f00;--c-prot:#2f6b3a;--c-train:#c4402f}
+:root[data-theme=dark]{--c-kcal:#f4b10c;--c-prot:#7fc28a;--c-train:#ff8a73}
+.ana{display:grid;gap:18px;padding-top:20px;padding-bottom:28px}
+.ana h3{font-size:22px;margin:0}
+.filters{display:flex;flex-wrap:wrap;gap:10px}
+.seg{display:inline-flex;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;border-radius:999px;min-height:40px;padding:0 14px;font-weight:600;font-size:15px;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#abody{display:grid;gap:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.stats.small{margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.stats.small .stat{background:var(--chip);border:0}
+.stat span{display:block;font-size:13px;color:var(--soft)}
+.stat b{display:block;font-size:26px;font-weight:700;line-height:1.2;white-space:nowrap}
+.stat small{font-size:12px;color:var(--soft)}
+.charts{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:900px){.charts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.fig{position:relative;height:220px;margin-top:10px;outline:none}
+.fig:focus-visible{outline:3px solid var(--saffron);outline-offset:4px;border-radius:8px}
+.fig svg{display:block;overflow:visible}
+.fig .grid{stroke:var(--line);stroke-width:1}
+.fig .ytick,.fig .xtick{fill:var(--soft);font-size:11px;font-variant-numeric:tabular-nums}
+.fig .ytick{text-anchor:end}.fig .xtick{text-anchor:middle}
+.fig .goal{stroke:var(--ink);stroke-width:1.5;opacity:.55}
+.fig .glabel{fill:var(--soft);font-size:11px;text-anchor:end}
+.fig .endl{fill:var(--ink);font-size:12px;font-weight:700}
+.fig .mark.on{opacity:.75}
+.fig .dot{stroke:var(--card);stroke-width:2}
+.fig .xhair{stroke:var(--soft);stroke-width:1}
+.ctip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 10px;font-size:13px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.ctip b{display:block;font-size:15px}
+.exsel{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px;margin-top:10px}
+.exsel select{font:inherit;font-size:16px;padding:10px 14px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+.tbl summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.tbl table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.tbl th,.tbl td{text-align:left;padding:8px 6px;border-top:1px solid var(--line)}
+.tbl td+td,.tbl th+th{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.file{position:relative;display:inline-flex;align-items:center;cursor:pointer}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.confirm{margin-top:12px;background:var(--t-yellow);border-radius:14px;padding:12px 14px}.confirm p{margin:0 0 8px}
+.tabbar button{flex:0 1 160px;font-size:12px}

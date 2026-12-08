@@ -57,13 +57,17 @@ function draw(){
  document.getElementById("trtitle").textContent=V==="edit"?"Trainingstag bearbeiten":V==="run"?"Training läuft":"Training";
 }
 function homeView(){
- const plans=T.plans,hist=T.sessions.slice(-15).reverse();
+ const plans=T.plans,hist=T.sessions.slice(-15).reverse(),mains=plans.filter(p=>p.main),rest=plans.filter(p=>!p.main);
  const lastOf=pid=>{for(let i=T.sessions.length-1;i>=0;i--)if(T.sessions[i].planId===pid)return T.sessions[i].end||T.sessions[i].start;return null};
- return `${plans.length?`<div class="plans">${plans.map(p=>{const l=lastOf(p.id);return `<section class="box plan"><h3>${esc(p.name)}</h3>
+ const card=p=>{const l=lastOf(p.id);return `<section class="box plan${p.main?" main":""}"><div class="mhead"><h3>${esc(p.name)}</h3><button class="star" data-main="${esc(p.id)}" aria-pressed="${!!p.main}" aria-label="${esc(p.name)} ${p.main?"nicht mehr als Haupttraining":"als Haupttraining festlegen"}">${p.main?"★":"☆"}</button></div>
   <p class="note">${p.ex.length?`${p.ex.length} Übungen: ${esc(p.ex.slice(0,4).map(k=>ex(k).name).join(", "))}${p.ex.length>4?" …":""}`:"Noch keine Übungen."}</p>
   <p class="note">${l?`Zuletzt trainiert: ${dstr(l)}`:"Noch nicht trainiert."}</p>
-  <div class="acts"><button class="gbtn" data-start="${esc(p.id)}"${p.ex.length?"":" disabled"}>Training starten</button><button class="mini" data-edit="${esc(p.id)}">Bearbeiten</button></div></section>`}).join("")}</div>`
-  :`<section class="box"><h3>Noch kein Trainingstag</h3><p class="note">Leg einen Trainingstag an und wähle die Übungen aus. Oder starte mit drei Vorlagen (Ganzkörper, Oberkörper, Unterkörper), die du danach anpassen kannst.</p><div class="acts"><button class="gbtn" id="tpl">Vorlagen übernehmen</button></div></section>`}
+  <div class="acts"><button class="gbtn" data-start="${esc(p.id)}"${p.ex.length?"":" disabled"}>Training starten</button><button class="mini" data-edit="${esc(p.id)}">Bearbeiten</button></div></section>`};
+ const planHtml=!plans.length?`<section class="box"><h3>Noch kein Trainingstag</h3><p class="note">Leg einen Trainingstag an und wähle die Übungen aus. Oder starte mit drei Vorlagen (Ganzkörper, Oberkörper, Unterkörper), die du danach anpassen kannst.</p><div class="acts"><button class="gbtn" id="tpl">Vorlagen übernehmen</button></div></section>`
+  :mains.length?`<h2 class="sect">Haupttrainings</h2><div class="plans">${mains.map(card).join("")}</div>
+   ${rest.length?`<details class="box more"><summary>Weitere Trainingstage (${rest.length})</summary><div class="plans">${rest.map(card).join("")}</div></details>`:""}`
+  :`<p class="note hint">Tipp: Markiere mit dem Stern bis zu drei Haupttrainings. Sie stehen dann oben, die übrigen werden eingeklappt.</p><div class="plans">${plans.map(card).join("")}</div>`;
+ return `${planHtml}
  <div class="acts"><button class="addbtn" id="newplan">+ Neuer Trainingstag</button></div>
  <section class="box"><h3>Verlauf</h3>${hist.length?`<ul class="hist">${hist.map(s=>`<li><details><summary><span><b>${esc(s.planName)}</b><small>${dstr(s.end||s.start)} · ${doneCount(s)} Sätze${volume(s)?` · ${n0(volume(s))} kg bewegt`:""}</small></span></summary>
   <div class="hd">${Object.entries(s.sets).filter(([k,x])=>x.some(y=>y.done)).map(([k,x])=>`<p><b>${esc(ex(k).name)}:</b> ${x.filter(y=>y.done).map(y=>setText(ex(k),y)).join(" · ")}</p>`).join("")}
@@ -72,7 +76,8 @@ function homeView(){
 function editView(){
  const p=T.plans.find(x=>x.id===editId);if(!p){V="home";return homeView()}
  return `<button class="back2" id="eback">← Fertig</button>
- <section class="box"><label class="amt">Name des Trainingstags<input id="pname" maxlength="40" value="${esc(p.name)}"></label></section>
+ <section class="box"><label class="amt">Name des Trainingstags<input id="pname" maxlength="40" value="${esc(p.name)}"></label>
+ <label class="mainck"><input type="checkbox" id="pmain"${p.main?" checked":""}${!p.main&&T.plans.filter(x=>x.main).length>=3?" disabled":""}> Als Haupttraining oben anzeigen${!p.main&&T.plans.filter(x=>x.main).length>=3?" (schon drei festgelegt)":""}</label></section>
  <section class="box"><h3>Übungen</h3>${p.ex.length?`<ol class="exlist">${p.ex.map((k,i)=>`<li><span><b>${esc(ex(k).name)}</b><small>${esc(ex(k).group)}</small></span>
   <button class="del" data-up="${i}" aria-label="${esc(ex(k).name)} nach oben"${i?"":" disabled"}>↑</button><button class="del" data-down="${i}" aria-label="${esc(ex(k).name)} nach unten"${i<p.ex.length-1?"":" disabled"}>↓</button><button class="del" data-rm="${i}" aria-label="${esc(ex(k).name)} entfernen">×</button></li>`).join("")}</ol>`:`<p class="note">Noch keine Übungen ausgewählt.</p>`}
  <button class="addbtn" id="pick">+ Übungen auswählen</button></section>
@@ -102,7 +107,10 @@ function startPlan(id){
 }
 function onClick(e){
  const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
- if(d.start){if(T.active){toast("Es läuft schon ein Training. Beende es zuerst.");return}startPlan(d.start)}
+ if(d.main){const p=T.plans.find(x=>x.id===d.main);if(!p)return;
+  if(!p.main&&T.plans.filter(x=>x.main).length>=3){toast("Du hast schon drei Haupttrainings. Entferne zuerst bei einem den Stern.");return}
+  p.main=!p.main;save();draw();toast(p.main?`„${p.name}“ ist jetzt ein Haupttraining.`:`„${p.name}“ ist kein Haupttraining mehr.`)}
+ else if(d.start){if(T.active){toast("Es läuft schon ein Training. Beende es zuerst.");return}startPlan(d.start)}
  else if(d.edit){editId=d.edit;V="edit";draw();window.scrollTo(0,0)}
  else if(b.id==="newplan"){const p={id:uid(),name:"Trainingstag "+(T.plans.length+1),ex:[]};T.plans.push(p);save();editId=p.id;V="edit";draw();window.scrollTo(0,0)}
  else if(b.id==="tpl"){TEMPLATES.forEach(([n,list])=>T.plans.push({id:uid(),name:n,ex:list.map(x=>"lib:"+x)}));save();draw();toast("Drei Vorlagen übernommen. Du kannst sie jederzeit bearbeiten.")}
@@ -132,6 +140,7 @@ function onClick(e){
 }
 function onInput(e){
  const t=e.target;
+ if(t.id==="pmain"){const p=T.plans.find(x=>x.id===editId);if(p){p.main=t.checked;save()}return}
  if(t.id==="pname"){const p=T.plans.find(x=>x.id===editId);if(p){p.name=t.value.trim()||"Trainingstag";save()}return}
  if(!t.dataset.f||!T.active)return;
  const k=t.closest(".exr").dataset.ex,i=+t.closest(".set").dataset.i,x=T.active.sets[k][i],v=num(t.value);
@@ -140,8 +149,8 @@ function onInput(e){
 function bind(){draw();const b=app();b.addEventListener("click",onClick);b.addEventListener("input",onInput)}
 
 /* ===== Übungen auswählen (Blatt) ===== */
-let sheet=null,P=null;
-function closePicker(){if(!sheet)return;sheet.remove();sheet=null;document.body.classList.remove("noscroll");document.removeEventListener("keydown",onKey)}
+let sheet=null,P=null,unfit=null;
+function closePicker(){if(!sheet)return;if(unfit)unfit();unfit=null;sheet.remove();sheet=null;document.body.classList.remove("noscroll");document.removeEventListener("keydown",onKey)}
 const onKey=e=>{if(e.key==="Escape")closePicker()};
 function openPicker(){
  const p=T.plans.find(x=>x.id===editId);if(!p)return;
@@ -149,7 +158,7 @@ function openPicker(){
  sheet=document.createElement("div");sheet.className="sheet";sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Übungen auswählen");
  sheet.innerHTML=`<div class="sbox"><div class="shead"><b class="smeal">Übungen für ${esc(p.name)}</b><button class="sclose" id="pclose" aria-label="Schließen">×</button></div><div class="sinner" id="pinner"></div>
  <div class="sfoot"><button class="gbtn wide" id="padd" disabled>Hinzufügen</button></div></div>`;
- document.body.appendChild(sheet);document.body.classList.add("noscroll");document.addEventListener("keydown",onKey);
+ document.body.appendChild(sheet);unfit=window.rbFitSheet(sheet);document.body.classList.add("noscroll");document.addEventListener("keydown",onKey);
  sheet.addEventListener("click",e=>{if(e.target===sheet)closePicker()});
  sheet.querySelector("#pclose").addEventListener("click",closePicker);
  sheet.querySelector("#padd").addEventListener("click",()=>{const n=P.sel.size;P.sel.forEach(k=>{if(!p.ex.includes(k))p.ex.push(k)});save();closePicker();draw();toast(`${n} ${n===1?"Übung":"Übungen"} hinzugefügt.`)});
@@ -172,8 +181,8 @@ function list(){
 }
 function paintPicker(){
  const inner=sheet.querySelector("#pinner");
- inner.innerHTML=`<div class="search sfind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pq" type="search" placeholder="Übung suchen" aria-label="Übung suchen" value="${esc(P.q)}"></div>
- <div class="stabs" role="group" aria-label="Muskelgruppe">${["Alle",...GROUPS].map(g=>`<button class="chip" data-g="${g}" aria-pressed="${P.g===g}">${g}</button>`).join("")}</div>
+ inner.innerHTML=`<div class="stick"><div class="search sfind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pq" type="search" placeholder="Übung suchen" aria-label="Übung suchen" value="${esc(P.q)}"></div>
+ <div class="stabs" role="group" aria-label="Muskelgruppe">${["Alle",...GROUPS].map(g=>`<button class="chip" data-g="${g}" aria-pressed="${P.g===g}">${g}</button>`).join("")}</div></div>
  <div id="plist">${list()}</div>
  <button class="mini" id="pform" aria-expanded="${P.form}">Eigene Übung anlegen</button>
  ${P.form?`<div class="form"><label>Name<input id="xn" maxlength="60" placeholder="z. B. Rudern an der Maschine"></label>

@@ -1,5 +1,12 @@
 /* Rezeptbuch: Kalorientracker. Wird von app.js mit createTracker(ctx) gestartet.
    Daten bleiben auf dem Gerät (localStorage "rb-tracker"). */
+/* Blätter an die sichtbare Fläche anpassen, damit bei offener Tastatur oben alles sichtbar bleibt */
+window.rbFitSheet=function(el){
+ const vv=window.visualViewport;if(!vv)return()=>{};
+ const fit=()=>{el.style.top=vv.offsetTop+"px";el.style.height=vv.height+"px"};
+ fit();vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);
+ return()=>{vv.removeEventListener("resize",fit);vv.removeEventListener("scroll",fit)};
+};
 window.createTracker=function(ctx){
 const {REZEPTE,esc,store}=ctx;
 const KEY="rb-tracker";
@@ -91,8 +98,8 @@ function toast(text,undo){
 }
 
 /* ===== Hinzufügen (Blatt) ===== */
-let sheet=null,S=null;
-function closeSheet(){if(!sheet)return;sheet.remove();sheet=null;document.body.classList.remove("noscroll");document.removeEventListener("keydown",onKey);if(S&&S.ret)S.ret.focus()}
+let sheet=null,S=null,unfit=null;
+function closeSheet(){if(!sheet)return;if(unfit)unfit();unfit=null;sheet.remove();sheet=null;document.body.classList.remove("noscroll");document.removeEventListener("keydown",onKey);if(S&&S.ret)S.ret.focus()}
 const onKey=e=>{if(e.key==="Escape")closeSheet()};
 function openSheet(o){
  closeSheet();
@@ -100,7 +107,7 @@ function openSheet(o){
  if(o.itemKey){S.item=findItem(o.itemKey);S.pane="pick";S.amount=o.amount||1}
  sheet=document.createElement("div");sheet.className="sheet";sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Zum Tracker hinzufügen");
  sheet.innerHTML=`<div class="sbox"><div class="shead"><label class="smeal">Hinzufügen zu <select id="smeal">${MEALS.map(m=>`<option value="${m[0]}"${m[0]===S.meal?" selected":""}>${m[1]}</option>`).join("")}</select></label><span class="sday">${esc(dayLabel(S.day))}</span><button class="sclose" id="sclose" aria-label="Schließen">×</button></div><div class="sinner" id="sinner"></div></div>`;
- document.body.appendChild(sheet);document.body.classList.add("noscroll");document.addEventListener("keydown",onKey);
+ document.body.appendChild(sheet);unfit=window.rbFitSheet(sheet);document.body.classList.add("noscroll");document.addEventListener("keydown",onKey);
  sheet.addEventListener("click",e=>{if(e.target===sheet)closeSheet()});
  sheet.querySelector("#sclose").addEventListener("click",closeSheet);
  sheet.querySelector("#smeal").addEventListener("change",e=>{S.meal=e.target.value});
@@ -121,8 +128,8 @@ function paint(first){
  const box=sheet.querySelector("#sinner");
  if(S.pane==="list"){
   const res=results();
-  box.innerHTML=`<div class="search sfind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="sq" type="search" placeholder="Lebensmittel oder Rezept suchen" aria-label="Lebensmittel suchen" value="${esc(S.q)}" enterkeyhint="search"></div>
-  <div class="stabs" role="group" aria-label="Auswahl">${[["alle","Alle"],["zuletzt","Zuletzt"],["rezepte","Rezepte"],["lebensmittel","Lebensmittel"],["eigene","Eigene"]].map(t=>`<button class="chip" data-tab="${t[0]}" aria-pressed="${S.tab===t[0]}">${t[1]}</button>`).join("")}</div>
+  box.innerHTML=`<div class="stick"><div class="search sfind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="sq" type="search" placeholder="Lebensmittel oder Rezept suchen" aria-label="Lebensmittel suchen" value="${esc(S.q)}" enterkeyhint="search"></div>
+  <div class="stabs" role="group" aria-label="Auswahl">${[["alle","Alle"],["zuletzt","Zuletzt"],["rezepte","Rezepte"],["lebensmittel","Lebensmittel"],["eigene","Eigene"]].map(t=>`<button class="chip" data-tab="${t[0]}" aria-pressed="${S.tab===t[0]}">${t[1]}</button>`).join("")}</div></div>
   <div id="sres">${resHtml(res)}</div>
   <div class="acts"><button class="mini" data-pane="custom">Eigenes Lebensmittel anlegen</button><button class="mini" data-pane="quick">Nur Kalorien eintragen</button></div>`;
   const inp=box.querySelector("#sq");
