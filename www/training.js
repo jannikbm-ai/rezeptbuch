@@ -145,11 +145,6 @@ window.RB_EXLIB=LIB;
 const GROUPS=["Brust","Rücken","Beine","Schultern","Arme","Bauch"];
 const allEx=()=>[...LIB,...T.custom];
 const ex=k=>allEx().find(e=>e.key===k)||{key:k,name:"Gelöschte Übung",group:"",type:"g"};
-const TEMPLATES=[
- ["Ganzkörper",["Kniebeugen (Langhantel)","Bankdrücken (Langhantel)","Latzug","Schulterdrücken (Kurzhantel)","Rumänisches Kreuzheben","Unterarmstütz (Plank)"]],
- ["Oberkörper",["Bankdrücken (Langhantel)","Rudern am Kabel (sitzend)","Schrägbankdrücken (Kurzhantel)","Latzug","Seitheben","Bizepscurls (Kurzhantel)","Trizepsdrücken am Kabel"]],
- ["Unterkörper",["Kniebeugen (Langhantel)","Rumänisches Kreuzheben","Beinpresse","Beinbeuger (liegend)","Wadenheben (stehend)","Crunches"]]];
-
 /* ===== Letzte Werte ===== */
 function lastSets(exKey,skipId,before){
  for(let i=T.sessions.length-1;i>=0;i--){const s=T.sessions[i];if(s.id===skipId||(before&&(s.end||s.start)>=before))continue;
@@ -182,23 +177,29 @@ function homeView(){
   <p class="note">${p.ex.length?`${p.ex.length} Übungen: ${esc(p.ex.slice(0,4).map(k=>ex(k).name).join(", "))}${p.ex.length>4?" …":""}`:"Noch keine Übungen."}</p>
   <p class="note">${l?`Zuletzt trainiert: ${dstr(l)}`:"Noch nicht trainiert."}</p>
   <div class="acts"><button class="gbtn" data-start="${esc(p.id)}"${p.ex.length?"":" disabled"}>Training starten</button><button class="mini" data-edit="${esc(p.id)}">Bearbeiten</button></div></section>`};
- const planHtml=!plans.length?`<section class="box"><h3>Noch kein Trainingstag</h3><p class="note">Leg einen Trainingstag an und wähle die Übungen aus. Oder starte mit drei Vorlagen (Ganzkörper, Oberkörper, Unterkörper), die du danach anpassen kannst.</p><div class="acts"><button class="gbtn" id="tpl">Vorlagen übernehmen</button></div></section>`
+ const planHtml=!plans.length?`<section class="box first"><h3>Baue dein erstes Training</h3><p class="note">Gib deinem Trainingstag einen Namen, wähl deine Übungen aus und trag gleich dein Startgewicht, die Sätze und Wiederholungen ein. Beim ersten Training ist dann schon alles vorausgefüllt.</p><div class="acts"><button class="gbtn" id="newplan1">Training bauen</button></div></section>`
   :mains.length?`<h2 class="sect">Haupttrainings</h2><div class="plans">${mains.map(card).join("")}</div>
    ${rest.length?`<details class="box more"><summary>Weitere Trainingstage (${rest.length})</summary><div class="plans">${rest.map(card).join("")}</div></details>`:""}`
   :`<p class="note hint">Tipp: Markiere mit dem Stern bis zu drei Haupttrainings. Sie stehen dann oben, die übrigen werden eingeklappt.</p><div class="plans">${plans.map(card).join("")}</div>`;
  return `${planHtml}
- <div class="acts"><button class="addbtn" id="newplan">+ Neuer Trainingstag</button></div>
+ ${plans.length?`<div class="acts"><button class="addbtn" id="newplan">+ Neuer Trainingstag</button></div>`:""}
  <section class="box"><h3>Verlauf</h3>${hist.length?`<ul class="hist">${hist.map(s=>`<li><details><summary><span><b>${esc(s.planName)}</b><small>${dstr(s.end||s.start)} · ${doneCount(s)} Sätze${volume(s)?` · ${n0(volume(s))} kg bewegt`:""}</small></span></summary>
   <div class="hd">${Object.entries(s.sets).filter(([k,x])=>x.some(y=>y.done)).map(([k,x])=>`<p><b>${esc(ex(k).name)}:</b> ${x.filter(y=>y.done).map(y=>setText(ex(k),y)).join(" · ")}</p>`).join("")}
   <div class="acts"><button class="mini" data-editsess="${esc(s.id)}">Bearbeiten</button><button class="mini" data-delsess="${esc(s.id)}">Training löschen</button></div></div></details></li>`).join("")}</ul>`:`<p class="note">Hier erscheinen deine Trainings, sobald du eins beendet hast.</p>`}</section>`;
 }
+/* Startwerte pro Übung (nur fürs erste Mal; danach gelten die Werte vom letzten Training) */
+function tgtRow(p,k){const e=ex(k),t=(p.target||{})[k]||{},last=lastSets(k),v=x=>x==null?"":String(x).replace(".",",");
+ return `<div class="tgt"${last?' data-has="1"':""}><label>${e.type==="z"?"":`<span>${e.type==="k"?"Zusatz-kg":"kg"}</span><input inputmode="decimal" data-tk="${esc(k)}" data-tf="w" value="${v(t.w)}" placeholder="${e.type==="k"?"0":"–"}" aria-label="Startgewicht ${esc(e.name)}">`}</label>
+ <label><span>Sätze</span><input inputmode="numeric" data-tk="${esc(k)}" data-tf="s" value="${v(t.s)}" placeholder="3" aria-label="Sätze ${esc(e.name)}"></label>
+ <label><span>${e.type==="z"?"Sek.":"Wdh."}</span><input inputmode="numeric" data-tk="${esc(k)}" data-tf="r" value="${v(t.r)}" placeholder="${e.type==="z"?"30":"10"}" aria-label="${e.type==="z"?"Sekunden":"Wiederholungen"} ${esc(e.name)}"></label>
+ ${last?`<small class="tnote">Beim Start gelten deine Werte vom letzten Training.</small>`:""}</div>`}
 function editView(){
  const p=T.plans.find(x=>x.id===editId);if(!p){V="home";return homeView()}
  return `<button class="back2" id="eback">← Fertig</button>
  <section class="box"><label class="amt">Name des Trainingstags<input id="pname" maxlength="40" value="${esc(p.name)}"></label>
  <label class="mainck"><input type="checkbox" id="pmain"${p.main?" checked":""}${!p.main&&T.plans.filter(x=>x.main).length>=3?" disabled":""}> Als Haupttraining oben anzeigen${!p.main&&T.plans.filter(x=>x.main).length>=3?" (schon drei festgelegt)":""}</label></section>
- <section class="box"><h3>Übungen</h3>${p.ex.length?`<ol class="exlist">${p.ex.map((k,i)=>`<li><span><b>${esc(ex(k).name)}</b><small>${esc(ex(k).group)}</small></span>
-  <button class="del" data-up="${i}" aria-label="${esc(ex(k).name)} nach oben"${i?"":" disabled"}>↑</button><button class="del" data-down="${i}" aria-label="${esc(ex(k).name)} nach unten"${i<p.ex.length-1?"":" disabled"}>↓</button><button class="del" data-rm="${i}" aria-label="${esc(ex(k).name)} entfernen">×</button></li>`).join("")}</ol>`:`<p class="note">Noch keine Übungen ausgewählt.</p>`}
+ <section class="box"><h3>Übungen</h3>${p.ex.length?`<p class="note">Trag pro Übung dein Startgewicht, die Sätze und Wiederholungen ein. Sie sind beim ersten Training vorausgefüllt.</p>`:""}${p.ex.length?`<ol class="exlist">${p.ex.map((k,i)=>`<li><span><b>${esc(ex(k).name)}</b><small>${esc(ex(k).group)}</small></span>
+  <button class="del" data-up="${i}" aria-label="${esc(ex(k).name)} nach oben"${i?"":" disabled"}>↑</button><button class="del" data-down="${i}" aria-label="${esc(ex(k).name)} nach unten"${i<p.ex.length-1?"":" disabled"}>↓</button><button class="del" data-rm="${i}" aria-label="${esc(ex(k).name)} entfernen">×</button>${tgtRow(p,k)}</li>`).join("")}</ol>`:`<p class="note">Noch keine Übungen ausgewählt.</p>`}
  <button class="addbtn" id="pick">+ Übungen auswählen</button></section>
  <div class="acts"><button class="mini" id="delplan">Trainingstag löschen</button></div>`;
 }
@@ -224,7 +225,7 @@ function runView(){
 function startPlan(id){
  const p=T.plans.find(x=>x.id===id);if(!p||!p.ex.length)return;
  const s={id:uid(),planId:p.id,planName:p.name,start:Date.now(),order:[...p.ex],sets:{}};
- p.ex.forEach(k=>{const l=lastSets(k);s.sets[k]=l?l.sets.map(x=>({w:x.w!=null?x.w:null,r:x.r!=null?x.r:null,done:false})):[...Array(3)].map(()=>({w:null,r:null,done:false}))});
+ p.ex.forEach(k=>{const l=lastSets(k),t=(p.target||{})[k]||{};s.sets[k]=l?l.sets.map(x=>({w:x.w!=null?x.w:null,r:x.r!=null?x.r:null,done:false})):[...Array(t.s||3)].map(()=>({w:t.w!=null?t.w:null,r:t.r!=null?t.r:null,done:false}))});
  T.active=s;save();V="run";draw();window.scrollTo(0,0);
 }
 function onClick(e){
@@ -234,8 +235,8 @@ function onClick(e){
   p.main=!p.main;save();draw();toast(p.main?`„${p.name}“ ist jetzt ein Haupttraining.`:`„${p.name}“ ist kein Haupttraining mehr.`)}
  else if(d.start){if(T.active){toast("Es läuft schon ein Training. Beende es zuerst.");return}startPlan(d.start)}
  else if(d.edit){editId=d.edit;V="edit";draw();window.scrollTo(0,0)}
- else if(b.id==="newplan"){const p={id:uid(),name:"Trainingstag "+(T.plans.length+1),ex:[]};T.plans.push(p);save();editId=p.id;V="edit";draw();window.scrollTo(0,0)}
- else if(b.id==="tpl"){TEMPLATES.forEach(([n,list])=>T.plans.push({id:uid(),name:n,ex:list.map(x=>"lib:"+x)}));save();draw();toast("Drei Vorlagen übernommen. Du kannst sie jederzeit bearbeiten.")}
+ else if(b.id==="newplan"||b.id==="newplan1"){const p={id:uid(),name:T.plans.length?"Trainingstag "+(T.plans.length+1):"Mein Training",ex:[]};T.plans.push(p);save();editId=p.id;V="edit";draw();window.scrollTo(0,0)}
+
  else if(d.delsess){const i=T.sessions.findIndex(s=>s.id===d.delsess);if(i<0)return;const [gone]=T.sessions.splice(i,1);save();if(V==="esess"){V="home";draft=null;window.scrollTo(0,0)}draw();toast("Training gelöscht.",()=>{T.sessions.splice(i,0,gone);save();draw()})}
  else if(d.editsess){if(T.active){toast("Beende zuerst das laufende Training.");return}const s=T.sessions.find(x=>x.id===d.editsess);if(!s)return;
   draft=JSON.parse(JSON.stringify(s));Object.values(draft.sets).forEach(l=>l.forEach(x=>{x.done=true}));V="esess";draw();window.scrollTo(0,0)}
@@ -271,6 +272,10 @@ function onClick(e){
 }
 function onInput(e){
  const t=e.target;
+ if(t.dataset.tk){const p=T.plans.find(x=>x.id===editId);if(!p)return;const tg=p.target||(p.target={}),o=tg[t.dataset.tk]||(tg[t.dataset.tk]={}),v=num(t.value);
+  const f=t.dataset.tf,max=f==="w"?1000:f==="s"?10:f==="r"?(ex(t.dataset.tk).type==="z"?3600:100):0;
+  if(t.value.trim()===""||!(v>=0&&v<=max))delete o[f];else o[f]=f==="w"?Math.round(v*100)/100:Math.max(f==="s"?1:0,Math.round(v));
+  save();return}
  if(t.id==="pmain"){const p=T.plans.find(x=>x.id===editId);if(p){p.main=t.checked;save()}return}
  if(t.id==="pname"){const p=T.plans.find(x=>x.id===editId);if(p){p.name=t.value.trim()||"Trainingstag";save()}return}
  if(t.id==="sdate"&&draft){const [y,m,dd]=t.value.split("-").map(Number);if(!y)return;const set=ts=>{const o=new Date(ts);o.setFullYear(y,m-1,dd);return o.getTime()};const len=(draft.end||draft.start)-draft.start;draft.start=set(draft.start);draft.end=draft.start+len;return}
