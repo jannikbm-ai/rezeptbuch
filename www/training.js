@@ -34,8 +34,8 @@ const TEMPLATES=[
  ["Unterkörper",["Kniebeugen (Langhantel)","Rumänisches Kreuzheben","Beinpresse","Beinbeuger (liegend)","Wadenheben (stehend)","Crunches"]]];
 
 /* ===== Letzte Werte ===== */
-function lastSets(exKey,skipId){
- for(let i=T.sessions.length-1;i>=0;i--){const s=T.sessions[i];if(s.id===skipId)continue;
+function lastSets(exKey,skipId,before){
+ for(let i=T.sessions.length-1;i>=0;i--){const s=T.sessions[i];if(s.id===skipId||(before&&(s.end||s.start)>=before))continue;
   const sets=(s.sets[exKey]||[]).filter(x=>x.done);if(sets.length)return{date:s.end||s.start,sets}}
  return null;
 }
@@ -45,16 +45,18 @@ const volume=s=>Object.entries(s.sets).reduce((v,[k,sets])=>v+sets.filter(x=>x.d
 const doneCount=s=>Object.values(s.sets).reduce((v,sets)=>v+sets.filter(x=>x.done).length,0);
 
 /* ===== Ansichten ===== */
-let V=T.active?"run":"home",editId=null;
+let V=T.active?"run":"home",editId=null,draft=null;
+const cur=()=>V==="esess"?draft:T.active;
+const sortSessions=()=>T.sessions.sort((a,b)=>(a.end||a.start)-(b.end||b.start));
 const app=()=>document.getElementById("trbody");
 function view(){
- V=T.active?"run":(V==="run"?"home":V);
+ V=T.active?"run":(V==="run"||V==="esess"?"home":V);draft=null;
  return `<header class="top"><div class="wrap"><div><h1 id="trtitle">Training</h1><p>Trainingstage zusammenstellen, Gewichte und Wiederholungen eintragen.</p></div></div></header><main class="wrap trn" id="trbody"></main>`;
 }
 function draw(){
  const b=app();if(!b)return;
- b.innerHTML=V==="edit"?editView():V==="run"?runView():homeView();
- document.getElementById("trtitle").textContent=V==="edit"?"Trainingstag bearbeiten":V==="run"?"Training läuft":"Training";
+ b.innerHTML=V==="edit"?editView():V==="run"||V==="esess"?runView():homeView();
+ document.getElementById("trtitle").textContent=V==="edit"?"Trainingstag bearbeiten":V==="run"?"Training läuft":V==="esess"?"Training bearbeiten":"Training";
 }
 function homeView(){
  const plans=T.plans,hist=T.sessions.slice(-15).reverse(),mains=plans.filter(p=>p.main),rest=plans.filter(p=>!p.main);
@@ -71,7 +73,7 @@ function homeView(){
  <div class="acts"><button class="addbtn" id="newplan">+ Neuer Trainingstag</button></div>
  <section class="box"><h3>Verlauf</h3>${hist.length?`<ul class="hist">${hist.map(s=>`<li><details><summary><span><b>${esc(s.planName)}</b><small>${dstr(s.end||s.start)} · ${doneCount(s)} Sätze${volume(s)?` · ${n0(volume(s))} kg bewegt`:""}</small></span></summary>
   <div class="hd">${Object.entries(s.sets).filter(([k,x])=>x.some(y=>y.done)).map(([k,x])=>`<p><b>${esc(ex(k).name)}:</b> ${x.filter(y=>y.done).map(y=>setText(ex(k),y)).join(" · ")}</p>`).join("")}
-  <button class="mini" data-delsess="${esc(s.id)}">Training löschen</button></div></details></li>`).join("")}</ul>`:`<p class="note">Hier erscheinen deine Trainings, sobald du eins beendet hast.</p>`}</section>`;
+  <div class="acts"><button class="mini" data-editsess="${esc(s.id)}">Bearbeiten</button><button class="mini" data-delsess="${esc(s.id)}">Training löschen</button></div></div></details></li>`).join("")}</ul>`:`<p class="note">Hier erscheinen deine Trainings, sobald du eins beendet hast.</p>`}</section>`;
 }
 function editView(){
  const p=T.plans.find(x=>x.id===editId);if(!p){V="home";return homeView()}
@@ -84,25 +86,28 @@ function editView(){
  <div class="acts"><button class="mini" id="delplan">Trainingstag löschen</button></div>`;
 }
 function runView(){
- const s=T.active;
- return `<section class="box runhead"><div><h3>${esc(s.planName)}</h3><p class="note">Gestartet ${dstr(s.start)} um ${tstr(s.start)} Uhr. Tippe ✓, wenn ein Satz geschafft ist. Leere Felder übernehmen die Werte vom letzten Mal.</p></div></section>
- ${s.order.map(k=>{const e=ex(k),last=lastSets(k,s.id),sets=s.sets[k]||[];
+ const s=cur(),ed=V==="esess",d=new Date(s.end||s.start);
+ const order=[...new Set([...(s.order||[]),...Object.keys(s.sets)])];
+ const dval=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ return `<section class="box runhead"><div><h3>${esc(s.planName)}</h3>${ed?`<label class="amt">Datum<input type="date" id="sdate" value="${dval}" max="${(t=>t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"))(new Date())}"></label><p class="note">Ändere Gewichte, Wiederholungen oder Sätze. Nur abgehakte Sätze (✓) werden gespeichert.</p>`
+  :`<p class="note">Gestartet ${dstr(s.start)} um ${tstr(s.start)} Uhr. Die Werte vom letzten Mal sind schon eingetragen. Ändere sie bei Bedarf und tippe ✓, wenn ein Satz geschafft ist.</p>`}</div></section>
+ ${order.map(k=>{const e=ex(k),last=lastSets(k,s.id,ed?(s.end||s.start):0),sets=s.sets[k]||[];
   return `<section class="box exr" data-ex="${esc(k)}"><div class="mhead"><h3>${esc(e.name)}</h3><span>${esc(e.group)}</span></div>
-  <p class="last">${last?`Letztes Mal (${dstr(last.date)}): ${last.sets.map(x=>setText(e,x)).join(" · ")}`:"Noch kein früheres Training mit dieser Übung."}</p>
+  <p class="last">${last?`${ed?"Davor":"Letztes Mal"} (${dstr(last.date)}): ${last.sets.map(x=>setText(e,x)).join(" · ")}`:"Noch kein früheres Training mit dieser Übung."}</p>
   <div class="sets"><div class="sh"><span>Satz</span><span>Vorher</span><span>${e.type==="z"?"":"kg"}</span><span>${unitR(e)}</span><span></span></div>
   ${sets.map((x,i)=>{const pv=last&&last.sets[i];return `<div class="set${x.done?" done":""}" data-i="${i}"><span class="sn">${i+1}</span><span class="pv">${pv?esc(setText(e,pv)):"–"}</span>
    ${e.type==="z"?"<span></span>":`<input data-f="w" inputmode="decimal" aria-label="Satz ${i+1} Gewicht in kg" placeholder="${pv&&pv.w?String(pv.w).replace(".",","):e.type==="k"?"0":""}" value="${x.w!=null?String(x.w).replace(".",","):""}">`}
    <input data-f="r" inputmode="numeric" aria-label="Satz ${i+1} ${unitR(e)}" placeholder="${pv?pv.r:""}" value="${x.r!=null?x.r:""}">
    <button class="chk" data-done="${i}" aria-pressed="${!!x.done}" aria-label="Satz ${i+1} geschafft">✓</button></div>`}).join("")}</div>
   <div class="acts"><button class="mini" data-addset="${esc(k)}">+ Satz</button>${sets.length>1?`<button class="mini" data-rmset="${esc(k)}">Letzten Satz entfernen</button>`:""}</div></section>`}).join("")}
- <div class="acts runacts"><button class="gbtn" id="finish">Training beenden</button><button class="mini" id="cancel">Training abbrechen</button></div>`;
+ <div class="acts runacts">${ed?`<button class="gbtn" id="ssave">Änderungen speichern</button><button class="mini" id="sback">Abbrechen</button><button class="mini" data-delsess="${esc(s.id)}">Training löschen</button>`:`<button class="gbtn" id="finish">Training beenden</button><button class="mini" id="cancel">Training abbrechen</button>`}</div>`;
 }
 
 /* ===== Aktionen ===== */
 function startPlan(id){
  const p=T.plans.find(x=>x.id===id);if(!p||!p.ex.length)return;
  const s={id:uid(),planId:p.id,planName:p.name,start:Date.now(),order:[...p.ex],sets:{}};
- p.ex.forEach(k=>{const l=lastSets(k);s.sets[k]=[...Array(l?l.sets.length:3)].map(()=>({w:null,r:null,done:false}))});
+ p.ex.forEach(k=>{const l=lastSets(k);s.sets[k]=l?l.sets.map(x=>({w:x.w!=null?x.w:null,r:x.r!=null?x.r:null,done:false})):[...Array(3)].map(()=>({w:null,r:null,done:false}))});
  T.active=s;save();V="run";draw();window.scrollTo(0,0);
 }
 function onClick(e){
@@ -114,7 +119,16 @@ function onClick(e){
  else if(d.edit){editId=d.edit;V="edit";draw();window.scrollTo(0,0)}
  else if(b.id==="newplan"){const p={id:uid(),name:"Trainingstag "+(T.plans.length+1),ex:[]};T.plans.push(p);save();editId=p.id;V="edit";draw();window.scrollTo(0,0)}
  else if(b.id==="tpl"){TEMPLATES.forEach(([n,list])=>T.plans.push({id:uid(),name:n,ex:list.map(x=>"lib:"+x)}));save();draw();toast("Drei Vorlagen übernommen. Du kannst sie jederzeit bearbeiten.")}
- else if(d.delsess){const i=T.sessions.findIndex(s=>s.id===d.delsess);if(i<0)return;const [gone]=T.sessions.splice(i,1);save();draw();toast("Training gelöscht.",()=>{T.sessions.splice(i,0,gone);save();draw()})}
+ else if(d.delsess){const i=T.sessions.findIndex(s=>s.id===d.delsess);if(i<0)return;const [gone]=T.sessions.splice(i,1);save();if(V==="esess"){V="home";draft=null;window.scrollTo(0,0)}draw();toast("Training gelöscht.",()=>{T.sessions.splice(i,0,gone);save();draw()})}
+ else if(d.editsess){if(T.active){toast("Beende zuerst das laufende Training.");return}const s=T.sessions.find(x=>x.id===d.editsess);if(!s)return;
+  draft=JSON.parse(JSON.stringify(s));Object.values(draft.sets).forEach(l=>l.forEach(x=>{x.done=true}));V="esess";draw();window.scrollTo(0,0)}
+ else if(b.id==="ssave"){if(!doneCount(draft)){toast("Mindestens ein Satz muss abgehakt sein. Sonst lösche das Training.");return}
+  const bad=Object.entries(draft.sets).some(([k,l])=>l.some(x=>x.done&&(!(x.r>0)||(ex(k).type==="g"&&!(x.w>=0&&x.w!=null)))));
+  if(bad){toast("Bei einem abgehakten Satz fehlen Gewicht oder Wiederholungen.");return}
+  Object.keys(draft.sets).forEach(k=>{draft.sets[k]=draft.sets[k].filter(x=>x.done);if(!draft.sets[k].length)delete draft.sets[k]});
+  const i=T.sessions.findIndex(x=>x.id===draft.id),old=T.sessions[i];T.sessions[i]=draft;sortSessions();save();V="home";draft=null;draw();window.scrollTo(0,0);
+  toast("Training gespeichert.",()=>{const j=T.sessions.findIndex(x=>x.id===old.id);if(j>=0)T.sessions[j]=old;sortSessions();save();draw()})}
+ else if(b.id==="sback"){V="home";draft=null;draw();window.scrollTo(0,0)}
  else if(b.id==="eback"){V="home";draw();window.scrollTo(0,0)}
  else if(d.up||d.down||d.rm){const p=T.plans.find(x=>x.id===editId);const i=+(d.up||d.down||d.rm);
   if(d.up){[p.ex[i-1],p.ex[i]]=[p.ex[i],p.ex[i-1]]}else if(d.down){[p.ex[i+1],p.ex[i]]=[p.ex[i],p.ex[i+1]]}
@@ -123,9 +137,9 @@ function onClick(e){
  else if(b.id==="pick")openPicker();
  else if(b.id==="delplan"){const i=T.plans.findIndex(x=>x.id===editId);if(i<0)return;const [gone]=T.plans.splice(i,1);save();V="home";draw();
   toast(`„${gone.name}“ gelöscht.`,()=>{T.plans.splice(i,0,gone);save();draw()})}
- else if(d.addset){const s=T.active,list=s.sets[d.addset]||(s.sets[d.addset]=[]);list.push({w:null,r:null,done:false});save();draw()}
- else if(d.rmset){const list=T.active.sets[d.rmset];if(list&&list.length>1){list.pop();save();draw()}}
- else if(d.done!=null){const row=b.closest(".set"),k=b.closest(".exr").dataset.ex,i=+d.done,x=T.active.sets[k][i],e=ex(k);
+ else if(d.addset){const s=cur(),list=s.sets[d.addset]||(s.sets[d.addset]=[]);const pr=list[list.length-1];list.push({w:pr?pr.w:null,r:pr?pr.r:null,done:false});save();draw()}
+ else if(d.rmset){const list=cur().sets[d.rmset];if(list&&list.length>1){list.pop();save();draw()}}
+ else if(d.done!=null){const row=b.closest(".set"),k=b.closest(".exr").dataset.ex,i=+d.done,x=cur().sets[k][i],e=ex(k);
   if(!x.done){const wi=row.querySelector('[data-f="w"]'),ri=row.querySelector('[data-f="r"]');
    if(x.r==null&&ri.placeholder)x.r=num(ri.placeholder);
    if(wi&&x.w==null&&wi.placeholder)x.w=num(wi.placeholder)||null;
@@ -142,8 +156,9 @@ function onInput(e){
  const t=e.target;
  if(t.id==="pmain"){const p=T.plans.find(x=>x.id===editId);if(p){p.main=t.checked;save()}return}
  if(t.id==="pname"){const p=T.plans.find(x=>x.id===editId);if(p){p.name=t.value.trim()||"Trainingstag";save()}return}
- if(!t.dataset.f||!T.active)return;
- const k=t.closest(".exr").dataset.ex,i=+t.closest(".set").dataset.i,x=T.active.sets[k][i],v=num(t.value);
+ if(t.id==="sdate"&&draft){const [y,m,dd]=t.value.split("-").map(Number);if(!y)return;const set=ts=>{const o=new Date(ts);o.setFullYear(y,m-1,dd);return o.getTime()};const len=(draft.end||draft.start)-draft.start;draft.start=set(draft.start);draft.end=draft.start+len;return}
+ if(!t.dataset.f||!cur())return;
+ const k=t.closest(".exr").dataset.ex,i=+t.closest(".set").dataset.i,x=cur().sets[k][i],v=num(t.value);
  x[t.dataset.f]=t.value.trim()===""||!isFinite(v)?null:(t.dataset.f==="r"?Math.round(v):v);save();
 }
 function bind(){draw();const b=app();b.addEventListener("click",onClick);b.addEventListener("input",onInput)}
