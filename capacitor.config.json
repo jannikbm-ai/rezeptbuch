@@ -1,0 +1,9 @@
+{
+  "appId": "de.rezeptbuch.app",
+  "appName": "Rezeptbuch",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#d23a2c"
+  }
+}

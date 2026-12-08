@@ -1,0 +1,18 @@
+{
+  "name": "rezeptbuch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rezeptbuch als Web-App (PWA) und iOS-App (Capacitor)",
+  "scripts": {
+    "start": "npx --yes serve www -l 8080",
+    "ios:sync": "npx cap sync ios",
+    "ios:open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.1.1",
+    "@capacitor/ios": "9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1"
+  }
+}
