@@ -1,5 +1,5 @@
 /* Coach: offline nutzbar. Nach jeder Änderung an Dateien VERSION erhöhen. */
-const VERSION="rb-2026-12-08x";
+const VERSION="rb-2026-12-08y";
 const FILES=["./","index.html","styles.css","app.js","gate.js","tracker.js","backup.js","plan.js","training.js","wheel.js","analyse.js","data/lebensmittel.js","data/rezepte.enc.js","manifest.json","datenschutz.html","impressum.html",
  "fonts/outfit.woff2","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
