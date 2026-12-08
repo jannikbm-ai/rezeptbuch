@@ -12,7 +12,7 @@ async function unlock(code){
 }
 const norm=s=>s.trim().toLowerCase().replace(/\s+/g,"-");
 function form(err){
- app.innerHTML=`<header class="top gate"><div class="wrap"><div><h1><span class="logo" role="img" aria-label="Coach"><span aria-hidden="true">C</span><svg class="plate" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="lg2"><rect width="100" height="100" fill="#fff"/><circle cx="50" cy="50" r="11" fill="#000"/><circle cx="50" cy="50" r="36" fill="none" stroke="#000" stroke-width="3.5"/><circle cx="50" cy="26" r="6" fill="#000"/><circle cx="29.2" cy="62" r="6" fill="#000"/><circle cx="70.8" cy="62" r="6" fill="#000"/></mask></defs><circle cx="50" cy="50" r="48" fill="currentColor" mask="url(#lg2)"/></svg><span aria-hidden="true">ach</span></span></h1><p>Coach ist nur für eingeladene Gäste. Gib den Einladungscode ein, den du bekommen hast.</p></div></div></header>
+ app.innerHTML=`<header class="top gate"><div class="wrap"><div><h1><span class="logo" role="img" aria-label="Coach"><span aria-hidden="true">C</span><svg class="plate" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="lg2"><rect width="100" height="100" fill="#fff"/><circle cx="50" cy="50" r="11" fill="#000"/><circle cx="50" cy="50" r="36" fill="none" stroke="#000" stroke-width="3.5"/><circle cx="50" cy="26" r="6" fill="#000"/><circle cx="29.2" cy="62" r="6" fill="#000"/><circle cx="70.8" cy="62" r="6" fill="#000"/></mask></defs><circle cx="50" cy="50" r="48" fill="currentColor" mask="url(#lg2)"/></svg><span aria-hidden="true">ACH</span></span></h1><p>Coach ist nur für eingeladene Gäste. Gib den Einladungscode ein, den du bekommen hast.</p></div></div></header>
  <main class="wrap"><div class="gform" id="gf"><label for="gc">Einladungscode</label>
  <div class="grow"><input id="gc" name="code" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="z. B. wort-wort-123" enterkeyhint="go"><button class="gbtn" type="button" id="gb">Öffnen</button></div>
  <p class="gmsg" id="gm" role="alert">${err||""}</p><p class="sample">Der Code wird nur auf diesem Gerät gespeichert, du gibst ihn also nur einmal ein.</p></div></main>`;
@@ -29,3 +29,6 @@ function start(r){window.startRezeptbuch(r)}
 })();
 try{if("serviceWorker" in navigator&&window.isSecureContext&&window.top===window.self)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 }
+
+/* Speicher als dauerhaft markieren, damit der Browser ihn nicht von selbst aufräumt */
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}

@@ -1,9 +1,8 @@
-:root{color-scheme:light dark;--bg:light-dark(#fff,#141110);--ink:light-dark(#231a16,#f4ece6);--soft:light-dark(#6d5f57,#b8a99f);--red:light-dark(#d23a2c,#a92c21)}
-@font-face{font-family:Fraunces;font-weight:100 900;font-display:swap;src:url(fonts/fraunces.woff2) format("woff2")}
-@font-face{font-family:Figtree;font-weight:100 900;font-display:swap;src:url(fonts/figtree.woff2) format("woff2")}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif}
-header{background:var(--red);color:#fff;padding:calc(24px + env(safe-area-inset-top)) max(5vw,16px) 24px}
-header a{color:#fff;font-weight:600;display:inline-block;min-height:44px;line-height:44px}
-h1,h2{font-family:Fraunces,Georgia,serif;line-height:1.1;margin:8px 0}
+:root{color-scheme:light dark;--bg:light-dark(#f6f9fd,#0a1528);--ink:light-dark(#0b1f3d,#e6effa);--soft:light-dark(#4a5d7a,#a3b6d0);--band:light-dark(#c4dcf4,#132a50)}
+@font-face{font-family:Outfit;font-weight:100 900;font-display:swap;src:url(fonts/outfit.woff2) format("woff2")}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Outfit,system-ui,sans-serif}
+header{background:var(--band);color:var(--ink);padding:calc(24px + env(safe-area-inset-top)) max(5vw,16px) 24px}
+header a{color:var(--ink);font-weight:600;display:inline-block;min-height:44px;line-height:44px}
+h1,h2{font-weight:800;line-height:1.1;margin:8px 0}
 main{max-width:68ch;padding:24px max(5vw,16px) calc(48px + env(safe-area-inset-bottom))}
 .blank{color:var(--soft);font-style:italic}
