@@ -264,7 +264,19 @@ function paintQuick(box){
   (T.days[S.day]=T.days[S.day]||[]).push({id:uid(),name,amount:1,unit:"Portion",kcal:k,prot:p,meal:S.meal,src:"schnell"});save();
   const msg=`Eingetragen bei ${mealName(S.meal)} (${dayLabel(S.day)}).`;closeSheet();draw();toast(msg)});
 }
-return {view,bind,toast,
+/* Für den Kalender: Katalog durchsuchen und Einträge für einen Tag anlegen */
+function search(q){
+ const terms=norm(q.trim()).split(/\s+/).filter(Boolean);
+ let pool=[...T.recent.map(x=>findItem(x.key)).filter(Boolean),...dishItems(),...customItems(),...DB,...RZ];
+ if(terms.length){pool=pool.filter(i=>{const t=norm(i.name+" "+i.cat);return terms.every(w=>t.includes(w))});
+  const score=i=>norm(i.name).startsWith(terms[0])?0:1;pool=pool.map((i,k)=>[score(i),k,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}
+ const seen=new Set();return pool.filter(i=>!seen.has(i.key)&&seen.add(i.key)).slice(0,40);
+}
+function addEntry(key,amount,meal,dayKey){const i=findItem(key);if(!i||!(amount>0))return null;
+ const e={id:uid(),name:i.name,amount,unit:i.base===1?"Portion":i.unit,kcal:i.kcal*amount/i.base,prot:i.prot*amount/i.base,meal:meal||guessMeal(),src:i.src,key:i.key};
+ (T.days[dayKey]=T.days[dayKey]||[]).push(e);remember(i);save();return e}
+return {view,bind,toast,search,findItem,addEntry,MEALS,amountText,
+ dayKcal:k=>sum(entries(k)),
  addRecipe(id,portions){openSheet({itemKey:"rz:"+id,amount:portions||1,day:today()});if(S)S.itemKeyFixed=true;if(sheet)paint()},
  close:closeSheet};
 };

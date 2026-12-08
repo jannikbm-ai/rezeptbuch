@@ -336,5 +336,10 @@ function paintPicker(){
  const pq=inner.querySelector("#pq");pq.addEventListener("input",()=>{P.q=pq.value;inner.querySelector("#plist").innerHTML=list()});
  updateAdd();
 }
-return {view,bind,close:closePicker,active:()=>!!T.active};
+/* Für den Kalender */
+const dk=ts=>{const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+return {view,bind,close:closePicker,active:()=>!!T.active,
+ plans:()=>T.plans.map(p=>({id:p.id,name:p.name,count:p.ex.length})),
+ doneOn:k=>T.sessions.filter(s=>dk(s.end||s.start)===k).map(s=>s.planId),
+ start:id=>{if(T.active)return "aktiv";const p=T.plans.find(x=>x.id===id);if(!p||!p.ex.length)return "leer";startPlan(id);return "ok"}};
 };

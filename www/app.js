@@ -365,8 +365,9 @@ const getWake=async wb=>{wake=await navigator.wakeLock.request("screen");wantWak
 const TR=window.createTracker({REZEPTE,esc,store});
 const TRN=window.createTraining({esc,store,toast:TR.toast});
 const ANA=window.createAnalyse({esc,store,toast:TR.toast});
+const PLN=window.createPlan({esc,store,toast:TR.toast,TR,TRN,REZEPTE});
 const tabs=document.createElement("nav");tabs.className="tabbar";tabs.setAttribute("aria-label","Bereiche");
-tabs.innerHTML=`<button data-go="rezepte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg><span>Rezepte</span></button><button data-go="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8h-8z" fill="currentColor"/></svg><span>Tracker</span></button><button data-go="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Training</span></button><button data-go="auswertung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg><span>Auswertung</span></button>`;
+tabs.innerHTML=`<button data-go="rezepte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg><span>Rezepte</span></button><button data-go="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8h-8z" fill="currentColor"/></svg><span>Tracker</span></button><button data-go="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Training</span></button><button data-go="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Plan</span></button><button data-go="auswertung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg><span>Auswertung</span></button>`;
 document.body.appendChild(tabs);
 tabs.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;
  if(b.dataset.go!=="rezepte"){if(location.hash!=="#"+b.dataset.go){if(!location.hash.slice(1))listY=window.scrollY;location.hash=b.dataset.go}else window.scrollTo({top:0,behavior:"smooth"})}
@@ -375,7 +376,8 @@ const setTab=t=>tabs.querySelectorAll("[data-go]").forEach(b=>b.dataset.go===t?b
 function render(){render0();window.rbBackup.mount()}
 function render0(){
  const id=location.hash.slice(1),r=REZEPTE.find(x=>x.id===id);
- releaseWake();TR.close();TRN.close();ANA.close();
+ releaseWake();TR.close();TRN.close();ANA.close();PLN.close();
+ if(id==="plan"){fromList=false;setTab("plan");app.innerHTML=PLN.view();document.title="Plan · Coach";PLN.bind();window.scrollTo(0,0);return}
  if(id==="auswertung"){fromList=false;setTab("auswertung");app.innerHTML=ANA.view();document.title="Auswertung · Coach";ANA.bind();window.scrollTo(0,0);return}
  if(id==="training"){fromList=false;setTab("training");app.innerHTML=TRN.view();document.title="Training · Coach";TRN.bind();window.scrollTo(0,0);return}
  if(id==="tracker"){fromList=false;setTab("tracker");app.innerHTML=TR.view();document.title="Tracker · Coach";TR.bind();window.scrollTo(0,0);return}

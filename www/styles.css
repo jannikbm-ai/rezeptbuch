@@ -386,3 +386,30 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .tgt input{font:inherit;font-size:16px;text-align:center;padding:8px 4px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);width:100%;font-variant-numeric:tabular-nums}
 .tgt .tnote{grid-column:1/-1;font-size:12px}
 .box.first{border:2px solid var(--navy)}
+/* Plan (Kalender) */
+.pmain{display:grid;gap:14px;padding-top:20px;padding-bottom:28px}
+.pdays{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:760px){.pdays{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1180px){.pdays{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pday{padding:14px 16px}
+.pday .mhead{margin-bottom:4px}.pday h3{font-size:20px;margin:0}
+.pday.today{border:2px solid var(--navy)}
+.pday.past{opacity:.8}
+.plist{list-style:none;margin:4px 0 8px;padding:0}
+.pit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.ptag{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.t-training{background:var(--navy);color:var(--navy-ink)}
+.t-essen{background:var(--t-green);color:var(--ink)}
+.t-notiz{background:var(--t-yellow);color:var(--ink)}
+.pinfo{border:0;background:none;text-align:left;padding:4px 0;min-height:44px}
+.pinfo b{display:block;font-weight:700;overflow-wrap:anywhere}.pinfo small{display:block;font-size:12.5px;color:var(--soft)}
+.pit.done .pinfo b{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--soft)}
+.pok{font-size:13px;font-weight:700;color:var(--basil);white-space:nowrap}
+.pact .mini{min-height:40px;padding:6px 12px;font-size:14px}
+.chk.on{background:var(--basil);border-color:var(--basil);color:var(--bg)}
+.ptype{margin-bottom:6px}
+.psel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;background:var(--chip);border-radius:12px;padding:8px 12px}
+.psel2{font:inherit;font-size:16px;padding:10px 14px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);margin-top:6px}
+.popts{margin-top:10px}
+.sinner input[type=date]{font:inherit;font-size:16px;padding:10px 14px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);display:block;margin-top:6px}
+.tabbar button{flex:0 1 140px;font-size:11.5px}

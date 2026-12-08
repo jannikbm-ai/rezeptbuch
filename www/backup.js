@@ -2,7 +2,7 @@
    Auf dem iPhone hat jedes Home-Bildschirm-Symbol einen eigenen Speicher. Deshalb erinnert die App
    regelmäßig an eine Sicherungsdatei und bietet beim leeren Start an, eine Sicherung zu laden. */
 (function(){
-const KEYS=["rb-tracker","rb-training","rb-fav-ov","rb-list"],META="rb-backup",DAY=864e5;
+const KEYS=["rb-tracker","rb-training","rb-plan","rb-fav-ov","rb-list"],META="rb-backup",DAY=864e5;
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const meta=()=>Object.assign({last:0,snooze:0,welcome:false},get(META,{})||{});
@@ -11,9 +11,9 @@ const pad=n=>String(n).padStart(2,"0");
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
 
 function hasData(){
- const t=get("rb-tracker",{})||{},n=get("rb-training",{})||{};
+ const t=get("rb-tracker",{})||{},n=get("rb-training",{})||{},pl=get("rb-plan",{})||{};
  const days=t.days?Object.values(t.days).some(d=>Array.isArray(d)?d.length:d):false;
- return !!(days||(n.sessions&&n.sessions.length)||(n.plans&&n.plans.length)||(n.custom&&n.custom.length)||(t.custom&&t.custom.length));
+ return !!(days||(n.sessions&&n.sessions.length)||(n.plans&&n.plans.length)||(n.custom&&n.custom.length)||(t.custom&&t.custom.length)||(t.dishes&&t.dishes.length)||(pl.items&&pl.items.length));
 }
 function payload(){const d={app:"rezeptbuch",version:1,erstellt:new Date().toISOString(),daten:{}};KEYS.forEach(k=>{const v=get(k,null);if(v!=null)d.daten[k]=v});return d}
 
@@ -75,7 +75,7 @@ function html(st){
 function mount(force){
  const app=document.getElementById("app");if(!app)return;
  const old=app.querySelector(".bkwrap");if(old)old.remove();
- if(!/^#?(tracker|training|auswertung)?$/.test(location.hash))return;
+ if(!/^#?(tracker|training|plan|auswertung)?$/.test(location.hash))return;
  let st=state();
  if(force&&hasData()){const m=meta();if(!m.last||Date.now()-m.last>DAY)st="due"}
  if(!st)return;
