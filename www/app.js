@@ -308,7 +308,7 @@ const heart=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4
 function list(){
  const cats=["Alle","Favoriten",...new Set(REZEPTE.map(r=>r.kategorie))];if(!cats.includes(filter))filter="Alle";
  return `<header class="top"><div class="wrap lhead"><div><h1><span class="logo" role="img" aria-label="Coach"><span aria-hidden="true">C</span><svg class="plate" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="lg1"><rect width="100" height="100" fill="#fff"/><circle cx="50" cy="50" r="11" fill="#000"/><circle cx="50" cy="50" r="36" fill="none" stroke="#000" stroke-width="3.5"/><circle cx="50" cy="26" r="6" fill="#000"/><circle cx="29.2" cy="62" r="6" fill="#000"/><circle cx="70.8" cy="62" r="6" fill="#000"/></mask></defs><circle cx="50" cy="50" r="48" fill="currentColor" mask="url(#lg1)"/></svg><span aria-hidden="true">ACH</span></span></h1><p>Rezepte, Kalorien und Training an einem Ort.</p></div>
- <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Gericht oder Zutat suchen" aria-label="Rezepte durchsuchen" value="${esc(query)}"></label></div></header>
+ <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Suchen" aria-label="Rezepte durchsuchen" value="${esc(query)}"></label></div></header>
  <main class="wrap"><div class="chips one" role="toolbar" aria-label="Filter"><span class="cgroup" role="group" aria-label="Kategorien">${cats.map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${c===filter}">${esc(c)}</button>`).join("")}</span><span class="csep" aria-hidden="true"></span><span class="cgroup" role="group" aria-label="Schnellfilter">${QUICK.map(x=>`<button class="chip qchip" data-q="${x[0]}" aria-pressed="${!!quick[x[0]]}">${x[1]}</button>`).join("")}</span></div>
  <div class="bar2"><p class="count" id="count" aria-live="polite"></p><label class="sort"><span>Sortieren</span><select id="sort">${SORTS.map(s=>`<option value="${s[0]}"${s[0]===sort?" selected":""}>${s[1]}</option>`).join("")}</select></label><button class="vbtn" id="vbtn" aria-pressed="${big}" aria-label="${big?"Kompakte Karten zeigen":"Große Karten zeigen"}" title="Ansicht wechseln">${VICON(big)}</button></div><div class="grid${big?"":" compact"}" id="grid"></div>
  <p class="sample">Nährwerte sind geschätzt und gelten pro Portion.</p>
@@ -384,8 +384,21 @@ function render0(){
  else{fromList=false;app.innerHTML=list();document.title="Coach";cards();bindList();window.scrollTo(0,listY)}
 }
 const openRecipe=id=>{listY=window.scrollY;fromList=true;location.hash=id};
+/* Längsten Platzhalter wählen, der ganz ins Suchfeld passt */
+const PH=["Rezept oder Zutat suchen","Rezept oder Zutat","Rezept suchen","Suchen"];
+let phCanvas=null;
+function fitPlaceholder(i){
+ if(!i||!i.isConnected)return;
+ const cs=getComputedStyle(i),avail=i.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;
+ if(!(avail>0))return;
+ const c=(phCanvas||(phCanvas=document.createElement("canvas"))).getContext("2d");c.font=cs.fontWeight+" "+cs.fontSize+" "+cs.fontFamily;
+ i.placeholder=PH.find(t=>c.measureText(t).width<=avail)||PH[PH.length-1];
+}
+window.addEventListener("resize",()=>fitPlaceholder(document.getElementById("q")));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitPlaceholder(document.getElementById("q")));
 function bindList(){
  const q=document.getElementById("q");
+ fitPlaceholder(q);
  q.addEventListener("input",()=>{query=q.value;saveList();cards()});
  q.addEventListener("keydown",e=>{if(e.key==="Enter")q.blur()});
  app.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.cat;app.querySelectorAll("[data-cat]").forEach(c=>c.setAttribute("aria-pressed",c===b));saveList();cards()}));
