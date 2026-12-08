@@ -90,7 +90,7 @@ function runView(){
  const order=[...new Set([...(s.order||[]),...Object.keys(s.sets)])];
  const dval=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
  return `<section class="box runhead"><div><h3>${esc(s.planName)}</h3>${ed?`<label class="amt">Datum<input type="date" id="sdate" value="${dval}" max="${(t=>t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"))(new Date())}"></label><p class="note">Ändere Gewichte, Wiederholungen oder Sätze. Nur abgehakte Sätze (✓) werden gespeichert.</p>`
-  :`<p class="note">Gestartet ${dstr(s.start)} um ${tstr(s.start)} Uhr. Die Werte vom letzten Mal sind schon eingetragen. Ändere sie bei Bedarf und tippe ✓, wenn ein Satz geschafft ist.</p>`}</div></section>
+  :`<p class="note">Gestartet ${dstr(s.start)} um ${tstr(s.start)} Uhr. Die Werte vom letzten Mal sind schon eingetragen. Trägst du Wiederholungen ein, wird der Satz grün. Gleiche Werte wie letztes Mal bestätigst du mit ✓. Nicht gemachte Sätze werden beim Beenden einfach weggelassen.</p>`}</div></section>
  ${order.map(k=>{const e=ex(k),last=lastSets(k,s.id,ed?(s.end||s.start):0),sets=s.sets[k]||[];
   return `<section class="box exr" data-ex="${esc(k)}"><div class="mhead"><h3>${esc(e.name)}</h3><span>${esc(e.group)}</span></div>
   <p class="last">${last?`${ed?"Davor":"Letztes Mal"} (${dstr(last.date)}): ${last.sets.map(x=>setText(e,x)).join(" · ")}`:"Noch kein früheres Training mit dieser Übung."}</p>
@@ -147,7 +147,7 @@ function onClick(e){
    if(e.type==="g"&&!(x.w>=0&&x.w!=null)){toast("Bitte erst das Gewicht eintragen.");wi.focus();return}
    if(wi)wi.value=x.w!=null?String(x.w).replace(".",","):"";ri.value=x.r}
   x.done=!x.done;save();row.classList.toggle("done",x.done);b.setAttribute("aria-pressed",x.done)}
- else if(b.id==="finish"){const s=T.active;if(!doneCount(s)){toast("Es ist noch kein Satz abgehakt. Tippe ✓ bei den geschafften Sätzen.");return}
+ else if(b.id==="finish"){const s=T.active;if(!doneCount(s)){T.active=null;save();V="home";draw();window.scrollTo(0,0);toast("Es war kein Satz eingetragen, darum wurde nichts gespeichert.",()=>{T.active=s;save();V="run";draw()});return}
   s.end=Date.now();Object.keys(s.sets).forEach(k=>{s.sets[k]=s.sets[k].filter(x=>x.done)});T.sessions.push(s);T.active=null;save();V="home";draw();window.scrollTo(0,0);
   toast(`Training gespeichert: ${doneCount(s)} Sätze. Stark!`)}
  else if(b.id==="cancel"){const s=T.active;T.active=null;save();V="home";draw();window.scrollTo(0,0);toast("Training abgebrochen.",()=>{T.active=s;save();V="run";draw()})}
@@ -159,7 +159,12 @@ function onInput(e){
  if(t.id==="sdate"&&draft){const [y,m,dd]=t.value.split("-").map(Number);if(!y)return;const set=ts=>{const o=new Date(ts);o.setFullYear(y,m-1,dd);return o.getTime()};const len=(draft.end||draft.start)-draft.start;draft.start=set(draft.start);draft.end=draft.start+len;return}
  if(!t.dataset.f||!cur())return;
  const k=t.closest(".exr").dataset.ex,i=+t.closest(".set").dataset.i,x=cur().sets[k][i],v=num(t.value);
- x[t.dataset.f]=t.value.trim()===""||!isFinite(v)?null:(t.dataset.f==="r"?Math.round(v):v);save();
+ x[t.dataset.f]=t.value.trim()===""||!isFinite(v)?null:(t.dataset.f==="r"?Math.round(v):v);
+ if(t.dataset.f==="r"){const row=t.closest(".set"),e=ex(k),wi=row.querySelector('[data-f="w"]');
+  if(x.r>0){if(wi&&x.w==null&&wi.placeholder&&e.type==="g"){x.w=num(wi.placeholder);if(isFinite(x.w))wi.value=wi.placeholder;else x.w=null}
+   x.done=e.type!=="g"||x.w!=null}else x.done=false;
+  row.classList.toggle("done",x.done);row.querySelector(".chk").setAttribute("aria-pressed",x.done)}
+ save();
 }
 function bind(){draw();const b=app();b.addEventListener("click",onClick);b.addEventListener("input",onInput)}
 
