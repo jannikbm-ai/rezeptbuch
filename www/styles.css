@@ -355,3 +355,13 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
  .compact .pic{min-height:0;overflow:hidden}.compact .pic svg{height:88%;width:auto;max-height:88%}}
 /* Statusleiste (iPhone-App): dunkelblauer Streifen, damit die weiße Uhrzeit lesbar bleibt */
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0b1f3d;z-index:100;pointer-events:none}
+/* Sicherungs-Hinweis */
+.bkwrap{padding-top:16px}
+.bkup{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;background:var(--band);color:var(--band-ink);border:2px solid var(--navy);border-radius:18px;padding:14px 16px}
+.bkup>div:first-child{flex:1 1 280px}
+.bkup b{font-size:17px;font-weight:800}
+.bkup p{margin:4px 0 0;font-size:14px}
+.bkup .bkmsg:empty{display:none}
+.bkup .bkmsg{font-weight:600}
+.bkup .acts{margin:0}
+.bkup .gbtn.file{display:inline-flex;align-items:center;position:relative}

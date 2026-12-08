@@ -373,7 +373,8 @@ tabs.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)re
  if(b.dataset.go!=="rezepte"){if(location.hash!=="#"+b.dataset.go){if(!location.hash.slice(1))listY=window.scrollY;location.hash=b.dataset.go}else window.scrollTo({top:0,behavior:"smooth"})}
  else if(location.hash.slice(1)){fromList=false;location.hash=""}else window.scrollTo({top:0,behavior:"smooth"})});
 const setTab=t=>tabs.querySelectorAll("[data-go]").forEach(b=>b.dataset.go===t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
-function render(){
+function render(){render0();window.rbBackup.mount()}
+function render0(){
  const id=location.hash.slice(1),r=REZEPTE.find(x=>x.id===id);
  releaseWake();TR.close();TRN.close();ANA.close();
  if(id==="auswertung"){fromList=false;setTab("auswertung");app.innerHTML=ANA.view();document.title="Auswertung · Coach";ANA.bind();window.scrollTo(0,0);return}

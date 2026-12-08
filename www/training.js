@@ -149,7 +149,7 @@ function onClick(e){
   x.done=!x.done;save();row.classList.toggle("done",x.done);b.setAttribute("aria-pressed",x.done)}
  else if(b.id==="finish"){const s=T.active;if(!doneCount(s)){T.active=null;save();V="home";draw();window.scrollTo(0,0);toast("Es war kein Satz eingetragen, darum wurde nichts gespeichert.",()=>{T.active=s;save();V="run";draw()});return}
   s.end=Date.now();Object.keys(s.sets).forEach(k=>{s.sets[k]=s.sets[k].filter(x=>x.done)});T.sessions.push(s);T.active=null;save();V="home";draw();window.scrollTo(0,0);
-  toast(`Training gespeichert: ${doneCount(s)} Sätze. Stark!`)}
+  toast(`Training gespeichert: ${doneCount(s)} Sätze. Stark!`);if(window.rbBackup)window.rbBackup.afterTraining()}
  else if(b.id==="cancel"){const s=T.active;T.active=null;save();V="home";draw();window.scrollTo(0,0);toast("Training abgebrochen.",()=>{T.active=s;save();V="run";draw()})}
 }
 function onInput(e){

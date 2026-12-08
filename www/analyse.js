@@ -2,7 +2,6 @@
    Liest die Daten von Tracker und Training direkt aus dem Gerätespeicher. */
 window.createAnalyse=function(ctx){
 const {esc,store,toast}=ctx;
-const BACKUP_KEYS=["rb-tracker","rb-training","rb-fav-ov","rb-list"];
 let tab="ernaehrung",range=30,exKey=null,observers=[];
 const pad=n=>String(n).padStart(2,"0");
 const dkey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
@@ -92,7 +91,7 @@ function view(){
  <main class="wrap ana"><div class="filters"><div class="seg" role="group" aria-label="Bereich">${[["ernaehrung","Ernährung"],["training","Training"]].map(t=>`<button data-tab="${t[0]}" aria-pressed="${tab===t[0]}">${t[1]}</button>`).join("")}</div>
  <div class="seg" role="group" aria-label="Zeitraum">${[7,30,90].map(r=>`<button data-range="${r}" aria-pressed="${range===r}">${r} Tage</button>`).join("")}</div></div>
  <div id="abody"></div>
- <section class="box backup"><h3>Daten sichern</h3><p class="note">Deine Einträge liegen nur auf diesem Gerät. Mit einer Sicherungsdatei kannst du sie aufheben oder auf ein neues Gerät mitnehmen.</p>
+ <section class="box backup"><h3>Daten sichern</h3><p class="note">Deine Einträge liegen nur auf diesem Gerät. Mit einer Sicherungsdatei kannst du sie aufheben oder auf ein neues Gerät mitnehmen. Tipp fürs iPhone: Im Teilen-Menü „In Dateien sichern“ wählen und iCloud Drive als Ort nehmen.</p><p class="note" id="blast">${esc(window.rbBackup.lastText())}</p>
  <div class="acts"><button class="mini" id="bexport">Sicherung erstellen</button><label class="mini file">Sicherung laden<input type="file" id="bimport" accept="application/json,.json"></label></div>
  <div id="bconfirm"></div><p class="msg" id="bmsg" aria-live="polite"></p></section></main>`;
 }
@@ -157,35 +156,16 @@ function trainingView(){
 
 /* ===== Sicherung ===== */
 function exportData(){
- const data={app:"rezeptbuch",version:1,erstellt:new Date().toISOString(),daten:{}};
- BACKUP_KEYS.forEach(k=>{const v=store.get(k,null);if(v!=null)data.daten[k]=v});
- const txt=JSON.stringify(data,null,1),name=`coach-sicherung-${dkey(new Date())}.json`;
  const msg=t=>{document.getElementById("bmsg").textContent=t};
- try{
-  const file=new File([txt],name,{type:"application/json"});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Coach-Sicherung"}).then(()=>msg("Sicherung erstellt."),e=>{if(e&&e.name!=="AbortError")msg("Teilen hat nicht geklappt.")});return}
-  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  msg(`Sicherung „${name}“ wurde heruntergeladen.`);
- }catch(e){msg("Die Sicherung lässt sich hier nicht speichern. Öffne die App über ihren eigenen Link.")}
+ window.rbBackup.exportNow(msg).then(ok=>{if(ok){const l=document.getElementById("blast");if(l)l.textContent=window.rbBackup.lastText()}});
 }
-function importFile(file){
+async function importFile(file){
  const box=document.getElementById("bconfirm"),msg=t=>{document.getElementById("bmsg").textContent=t};
- if(!file)return;if(file.size>5e6){msg("Die Datei ist zu groß für eine Sicherung.");return}
- const rd=new FileReader();
- rd.onload=()=>{let d;try{d=JSON.parse(rd.result)}catch(e){msg("Die Datei ist keine gültige Sicherung.");return}
-  if(!d||d.app!=="rezeptbuch"||typeof d.daten!=="object"||!d.daten){msg("Die Datei ist keine Sicherung aus Coach.");return}
-  const tk=d.daten["rb-tracker"],tn=d.daten["rb-training"];
-  const nDays=tk&&tk.days?Object.keys(tk.days).length:0,nSess=tn&&Array.isArray(tn.sessions)?tn.sessions.length:0;
-  box.innerHTML=`<div class="confirm"><p>Sicherung vom ${esc(new Date(d.erstellt).toLocaleDateString("de-DE"))}: ${nDays} Tage im Tracker, ${nSess} Trainings. Die Daten auf diesem Gerät werden dadurch ersetzt.</p><div class="acts"><button class="gbtn" id="bok">Ersetzen</button><button class="mini" id="bno">Abbrechen</button></div></div>`;
-  box.querySelector("#bno").onclick=()=>{box.innerHTML="";msg("")};
-  box.querySelector("#bok").onclick=()=>{
-   const prev={};BACKUP_KEYS.forEach(k=>{const v=store.get(k,null);if(v!=null)prev[k]=v});
-   store.set("rb-vor-import",{erstellt:new Date().toISOString(),daten:prev});
-   BACKUP_KEYS.forEach(k=>{if(k in d.daten)store.set(k,d.daten[k]);else try{localStorage.removeItem(k)}catch(e){}});
-   location.reload()};
- };
- rd.onerror=()=>msg("Die Datei ließ sich nicht lesen.");
- rd.readAsText(file);
+ const r=await window.rbBackup.readFile(file);if(!r.ok){msg(r.error);return}
+ const d=r.data;
+ box.innerHTML=`<div class="confirm"><p>Sicherung vom ${esc(new Date(d.erstellt).toLocaleDateString("de-DE"))}: ${r.nDays} Tage im Tracker, ${r.nSess} Trainings. Die Daten auf diesem Gerät werden dadurch ersetzt.</p><div class="acts"><button class="gbtn" id="bok">Ersetzen</button><button class="mini" id="bno">Abbrechen</button></div></div>`;
+ box.querySelector("#bno").onclick=()=>{box.innerHTML="";msg("")};
+ box.querySelector("#bok").onclick=()=>{window.rbBackup.apply(d);location.reload()};
 }
 function bind(){
  draw();
