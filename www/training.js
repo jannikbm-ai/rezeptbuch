@@ -189,7 +189,7 @@ function homeView(){
 }
 /* Startwerte pro Übung (nur fürs erste Mal; danach gelten die Werte vom letzten Training) */
 function tgtRow(p,k){const e=ex(k),t=(p.target||{})[k]||{},last=lastSets(k),v=x=>x==null?"":String(x).replace(".",",");
- return `<div class="tgt"${last?' data-has="1"':""}><label>${e.type==="z"?"":`<span>${e.type==="k"?"Zusatz-kg":"kg"}</span><input inputmode="decimal" data-tk="${esc(k)}" data-tf="w" value="${v(t.w)}" placeholder="${e.type==="k"?"0":"–"}" aria-label="Startgewicht ${esc(e.name)}">`}</label>
+ return `<div class="tgt"${last?' data-has="1"':""}><label>${e.type==="z"?"":`<span>${e.type==="k"?"Zusatz-kg":"kg"}</span><input readonly inputmode="none" data-wheel data-wdef="${e.type==="k"?0:20}" data-tk="${esc(k)}" data-tf="w" value="${v(t.w)}" placeholder="${e.type==="k"?"0":"–"}" aria-label="Startgewicht ${esc(e.name)}">`}</label>
  <label><span>Sätze</span><input inputmode="numeric" data-tk="${esc(k)}" data-tf="s" value="${v(t.s)}" placeholder="3" aria-label="Sätze ${esc(e.name)}"></label>
  <label><span>${e.type==="z"?"Sek.":"Wdh."}</span><input inputmode="numeric" data-tk="${esc(k)}" data-tf="r" value="${v(t.r)}" placeholder="${e.type==="z"?"30":"10"}" aria-label="${e.type==="z"?"Sekunden":"Wiederholungen"} ${esc(e.name)}"></label>
  ${last?`<small class="tnote">Beim Start gelten deine Werte vom letzten Training.</small>`:""}</div>`}
@@ -214,7 +214,7 @@ function runView(){
   <p class="last">${last?`${ed?"Davor":"Letztes Mal"} (${dstr(last.date)}): ${last.sets.map(x=>setText(e,x)).join(" · ")}`:"Noch kein früheres Training mit dieser Übung."}</p>
   <div class="sets"><div class="sh"><span>Satz</span><span>Vorher</span><span>${e.type==="z"?"":"kg"}</span><span>${unitR(e)}</span><span></span></div>
   ${sets.map((x,i)=>{const pv=last&&last.sets[i];return `<div class="set${x.done?" done":""}" data-i="${i}"><span class="sn">${i+1}</span><span class="pv">${pv?esc(setText(e,pv)):"–"}</span>
-   ${e.type==="z"?"<span></span>":`<input data-f="w" inputmode="decimal" aria-label="Satz ${i+1} Gewicht in kg" placeholder="${pv&&pv.w?String(pv.w).replace(".",","):e.type==="k"?"0":""}" value="${x.w!=null?String(x.w).replace(".",","):""}">`}
+   ${e.type==="z"?"<span></span>":`<input data-f="w" readonly inputmode="none" data-wheel data-wdef="${e.type==="k"?0:20}" aria-label="Satz ${i+1} Gewicht in kg" placeholder="${pv&&pv.w?String(pv.w).replace(".",","):e.type==="k"?"0":""}" value="${x.w!=null?String(x.w).replace(".",","):""}">`}
    <input data-f="r" inputmode="numeric" aria-label="Satz ${i+1} ${unitR(e)}" placeholder="${pv?pv.r:""}" value="${x.r!=null?x.r:""}">
    <button class="chk" data-done="${i}" aria-pressed="${!!x.done}" aria-label="Satz ${i+1} geschafft">✓</button></div>`}).join("")}</div>
   <div class="acts"><button class="mini" data-addset="${esc(k)}">+ Satz</button>${sets.length>1?`<button class="mini" data-rmset="${esc(k)}">Letzten Satz entfernen</button>`:""}</div></section>`}).join("")}
@@ -262,7 +262,7 @@ function onClick(e){
    if(x.r==null&&ri.placeholder)x.r=num(ri.placeholder);
    if(wi&&x.w==null&&wi.placeholder)x.w=num(wi.placeholder)||null;
    if(!(x.r>0)){toast(`Bitte erst die ${e.type==="z"?"Sekunden":"Wiederholungen"} eintragen.`);ri.focus();return}
-   if(e.type==="g"&&!(x.w>=0&&x.w!=null)){toast("Bitte erst das Gewicht eintragen.");wi.focus();return}
+   if(e.type==="g"&&!(x.w>=0&&x.w!=null)){toast("Bitte erst das Gewicht wählen.");wi.click();return}
    if(wi)wi.value=x.w!=null?String(x.w).replace(".",","):"";ri.value=x.r}
   x.done=!x.done;save();row.classList.toggle("done",x.done);b.setAttribute("aria-pressed",x.done)}
  else if(b.id==="finish"){const s=T.active;if(!doneCount(s)){T.active=null;save();V="home";draw();window.scrollTo(0,0);toast("Es war kein Satz eingetragen, darum wurde nichts gespeichert.",()=>{T.active=s;save();V="run";draw()});return}
