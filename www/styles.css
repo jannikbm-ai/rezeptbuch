@@ -248,6 +248,9 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .set.done .chk{background:var(--basil);border-color:var(--basil);color:var(--bg)}
 .set.done input{background:var(--t-green);border-color:transparent}
 .exr .acts{margin-top:10px}
+.exr{scroll-margin-top:calc(12px + env(safe-area-inset-top))}
+.exr.jump{animation:exjump 1.4s ease-out}
+@keyframes exjump{0%,30%{box-shadow:0 0 0 3px #c4dcf4}100%{box-shadow:0 0 0 0 transparent}}
 .runacts{display:flex;flex-wrap:wrap;gap:10px}
 .pitem{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:center;padding:10px 2px;border-top:1px solid var(--line);min-height:52px;cursor:pointer}
 .pitem input{width:20px;height:20px;accent-color:var(--navy);margin:0}

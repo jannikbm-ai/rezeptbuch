@@ -264,7 +264,7 @@ function onClick(e){
    if(!(x.r>0)){toast(`Bitte erst die ${e.type==="z"?"Sekunden":"Wiederholungen"} eintragen.`);ri.focus();return}
    if(e.type==="g"&&!(x.w>=0&&x.w!=null)){toast("Bitte erst das Gewicht wählen.");wi.click();return}
    if(wi)wi.value=x.w!=null?String(x.w).replace(".",","):"";ri.value=x.r}
-  x.done=!x.done;save();row.classList.toggle("done",x.done);b.setAttribute("aria-pressed",x.done)}
+  x.done=!x.done;save();row.classList.toggle("done",x.done);b.setAttribute("aria-pressed",x.done);if(x.done)afterSet(k)}
  else if(b.id==="finish"){const s=T.active;if(!doneCount(s)){T.active=null;save();V="home";draw();window.scrollTo(0,0);toast("Es war kein Satz eingetragen, darum wurde nichts gespeichert.",()=>{T.active=s;save();V="run";draw()});return}
   s.end=Date.now();Object.keys(s.sets).forEach(k=>{s.sets[k]=s.sets[k].filter(x=>x.done)});T.sessions.push(s);T.active=null;save();V="home";draw();window.scrollTo(0,0);
   toast(`Training gespeichert: ${doneCount(s)} Sätze. Stark!`);if(window.rbBackup)window.rbBackup.afterTraining()}
@@ -288,7 +288,29 @@ function onInput(e){
   row.classList.toggle("done",x.done);row.querySelector(".chk").setAttribute("aria-pressed",x.done)}
  save();
 }
-function bind(){draw();const b=app();b.addEventListener("click",onClick);b.addEventListener("input",onInput)}
+/* Zur nächsten offenen Übung springen: nach abgeschlossener Übung und beim (Wieder-)Öffnen */
+const exDone=(s,k)=>(s.sets[k]||[]).filter(x=>x.done).length;
+const exFull=(s,k)=>{const l=s.sets[k]||[];return l.length>0&&l.every(x=>x.done)};
+function goEx(k){const el=k&&app()&&[...app().querySelectorAll(".exr")].find(x=>x.dataset.ex===k);if(!el)return;
+ const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ el.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+ el.classList.remove("jump");void el.offsetWidth;el.classList.add("jump");setTimeout(()=>el.classList.remove("jump"),1600)}
+function nextOpen(from){const s=T.active;if(!s||V!=="run")return null;
+ const order=[...new Set([...(s.order||[]),...Object.keys(s.sets)])],i=order.indexOf(from);
+ const rest=i<0?order:[...order.slice(i+1),...order.slice(0,i)];
+ return rest.find(k=>!exDone(s,k))||null}
+function afterSet(k){const s=T.active;if(V!=="run"||!s||!exFull(s,k))return;const n=nextOpen(k);if(n)setTimeout(()=>goEx(n),350)}
+function resume(){const s=T.active;if(V!=="run"||!s)return;
+ const order=[...new Set([...(s.order||[]),...Object.keys(s.sets)])];
+ if(!order.some(k=>exDone(s,k)))return; /* frisch gestartet: oben bleiben */
+ const half=order.find(k=>exDone(s,k)&&!exFull(s,k)),n=half||order.find(k=>!exDone(s,k));
+ if(n)goEx(n)}
+let hiddenAt=0;
+document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}
+ if(hiddenAt&&Date.now()-hiddenAt>60000&&document.activeElement&&!document.activeElement.matches("input")&&!document.querySelector(".wsheet,.sheet")&&app())resume();hiddenAt=0});
+function bind(){draw();const b=app();b.addEventListener("click",onClick);b.addEventListener("input",onInput);
+ b.addEventListener("change",e=>{const t=e.target;if(t.dataset.f==="r"&&t.closest(".exr"))afterSet(t.closest(".exr").dataset.ex)});
+ if(V==="run")setTimeout(resume,60)}
 
 /* ===== Übungen auswählen (Blatt) ===== */
 let sheet=null,P=null,unfit=null;
