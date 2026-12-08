@@ -1,4 +1,4 @@
-/* Rezeptbuch: Kalorientracker. Wird von app.js mit createTracker(ctx) gestartet.
+/* Coach: Kalorientracker. Wird von app.js mit createTracker(ctx) gestartet.
    Daten bleiben auf dem Gerät (localStorage "rb-tracker"). */
 /* Blätter an die sichtbare Fläche anpassen, damit bei offener Tastatur oben alles sichtbar bleibt */
 window.rbFitSheet=function(el){

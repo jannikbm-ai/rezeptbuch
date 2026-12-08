@@ -1,6 +1,6 @@
 {
-  "appId": "de.rezeptbuch.app",
-  "appName": "Rezeptbuch",
+  "appId": "de.coach.app",
+  "appName": "Coach",
   "webDir": "www",
   "ios": {
     "contentInset": "never",

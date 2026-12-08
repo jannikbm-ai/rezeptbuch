@@ -1,4 +1,4 @@
-/* Rezeptbuch: App-Logik. Wird von gate.js mit den entschlüsselten Rezepten gestartet. */
+/* Coach: App-Logik. Wird von gate.js mit den entschlüsselten Rezepten gestartet. */
 window.startRezeptbuch=function(REZEPTE){
 /* Referenzmengen Erwachsener (LMIV, 2000 kcal); Ballaststoffe nach DGE */
 const REF={kcal:2000,eiweiss:50,kohlenhydrate:260,fett:70,ballaststoffe:30};
@@ -10,9 +10,10 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e)
 let ov=store.get("rb-fav-ov",{});
 const isFav=id=>ov[id]??!!(REZEPTE.find(r=>r.id===id)||{}).fav;
 const LS=store.get("rb-list",{});
-let filter=LS.filter||"Alle",query=LS.query||"",sort=LS.sort||"standard",quick=LS.quick||{},uid=0,listY=0,fromList=false;
+let filter=LS.filter||"Alle",query=LS.query||"",sort=LS.sort||"standard",quick=LS.quick||{},big=!!LS.big,uid=0,listY=0,fromList=false;
 const servings={},checked={},done={};
-const saveList=()=>store.set("rb-list",{filter,query,sort,quick});
+const VICON=big=>big?`<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>`:`<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/></svg>`;
+const saveList=()=>store.set("rb-list",{filter,query,sort,quick,big});
 const norm=s=>String(s).toLowerCase().replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"ss").replace(/ae/g,"a").replace(/oe/g,"o").replace(/ue/g,"u").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const isVeg=r=>r.tags.some(t=>/vegetarisch|vegan/i.test(t));
 const QUICK=[["veg","Vegetarisch",isVeg],["prot","Ab 30 g Eiweiß",r=>r.naehrwerte.eiweiss>=30],["fast","Bis 30 Min.",r=>!r.zeitText&&r.zeit<=30]];
@@ -306,11 +307,11 @@ const heart=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4
 /* ===== Übersicht ===== */
 function list(){
  const cats=["Alle","Favoriten",...new Set(REZEPTE.map(r=>r.kategorie))];if(!cats.includes(filter))filter="Alle";
- return `<header class="top"><div class="wrap"><div><h1>Rezeptbuch</h1><p>Lieblingsgerichte mit Zutaten, Nährwerten und Schritt-für-Schritt-Anleitung.</p></div>
+ return `<header class="top"><div class="wrap lhead"><div><h1><span class="logo" role="img" aria-label="Coach"><span aria-hidden="true">C</span><svg class="plate" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="lg1"><rect width="100" height="100" fill="#fff"/><circle cx="50" cy="50" r="11" fill="#000"/><circle cx="50" cy="50" r="36" fill="none" stroke="#000" stroke-width="3.5"/><circle cx="50" cy="26" r="6" fill="#000"/><circle cx="29.2" cy="62" r="6" fill="#000"/><circle cx="70.8" cy="62" r="6" fill="#000"/></mask></defs><circle cx="50" cy="50" r="48" fill="currentColor" mask="url(#lg1)"/></svg><span aria-hidden="true">ach</span></span></h1><p>Rezepte, Kalorien und Training an einem Ort.</p></div>
  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Gericht oder Zutat suchen" aria-label="Rezepte durchsuchen" value="${esc(query)}"></label></div></header>
  <main class="wrap"><div class="chips" role="group" aria-label="Kategorien">${cats.map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${c===filter}">${esc(c)}</button>`).join("")}</div>
  <div class="tools" role="group" aria-label="Schnellfilter">${QUICK.map(x=>`<button class="chip" data-q="${x[0]}" aria-pressed="${!!quick[x[0]]}">${x[1]}</button>`).join("")}</div>
- <div class="bar2"><p class="count" id="count" aria-live="polite"></p><label class="sort"><span>Sortieren</span><select id="sort">${SORTS.map(s=>`<option value="${s[0]}"${s[0]===sort?" selected":""}>${s[1]}</option>`).join("")}</select></label></div><div class="grid" id="grid"></div>
+ <div class="bar2"><p class="count" id="count" aria-live="polite"></p><label class="sort"><span>Sortieren</span><select id="sort">${SORTS.map(s=>`<option value="${s[0]}"${s[0]===sort?" selected":""}>${s[1]}</option>`).join("")}</select></label><button class="vbtn" id="vbtn" aria-pressed="${big}" aria-label="${big?"Kompakte Karten zeigen":"Große Karten zeigen"}" title="Ansicht wechseln">${VICON(big)}</button></div><div class="grid${big?"":" compact"}" id="grid"></div>
  <p class="sample">Nährwerte sind geschätzt und gelten pro Portion.</p>
  <p class="sample legal"><a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></p></main>`;
 }
@@ -325,7 +326,7 @@ function cards(){
  document.getElementById("count").innerHTML=esc(res.length+(res.length===1?" Rezept":" Rezepte"))+(active?` <button class="reset" id="reset">Filter zurücksetzen</button>`:"");
  document.getElementById("grid").innerHTML=res.length?res.map(r=>`<article class="card" tabindex="0" role="link" data-id="${esc(r.id)}" aria-label="${esc(r.titel)} öffnen">
   <div class="pic" style="background:${TINT[r.farbe]||TINT.yellow}">${picture(r)}<button class="fav" data-fav="${esc(r.id)}" aria-pressed="${isFav(r.id)}" aria-label="Favorit">${heart}</button></div>
-  <div class="cbody"><div>${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join(" ")}${r.beispiel?` <span class="tag" style="color:var(--soft)">Beispiel</span>`:""}</div><h3>${esc(r.titel)}</h3><p>${esc(r.kurz)}</p>
+  <div class="cbody"><div class="tags">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join(" ")}${r.beispiel?` <span class="tag" style="color:var(--soft)">Beispiel</span>`:""}</div><h3>${esc(r.titel)}</h3><p>${esc(r.kurz)}</p>
   <div class="meta"><span class="prot"><b>${r.naehrwerte.eiweiss}&#8239;g</b> Eiweiß</span><span><b>${r.naehrwerte.kcal}</b> kcal</span><span><b>${zt(r)}</b></span></div></div></article>`).join("")
   :`<p class="empty">${filter==="Favoriten"&&!terms.length?"Noch keine Favoriten. Tippe auf das Herz eines Rezepts.":"Nichts gefunden. Versuch einen anderen Suchbegriff oder setze die Filter zurück."}</p>`;
 }
@@ -375,12 +376,12 @@ const setTab=t=>tabs.querySelectorAll("[data-go]").forEach(b=>b.dataset.go===t?b
 function render(){
  const id=location.hash.slice(1),r=REZEPTE.find(x=>x.id===id);
  releaseWake();TR.close();TRN.close();ANA.close();
- if(id==="auswertung"){fromList=false;setTab("auswertung");app.innerHTML=ANA.view();document.title="Auswertung · Rezeptbuch";ANA.bind();window.scrollTo(0,0);return}
- if(id==="training"){fromList=false;setTab("training");app.innerHTML=TRN.view();document.title="Training · Rezeptbuch";TRN.bind();window.scrollTo(0,0);return}
- if(id==="tracker"){fromList=false;setTab("tracker");app.innerHTML=TR.view();document.title="Tracker · Rezeptbuch";TR.bind();window.scrollTo(0,0);return}
+ if(id==="auswertung"){fromList=false;setTab("auswertung");app.innerHTML=ANA.view();document.title="Auswertung · Coach";ANA.bind();window.scrollTo(0,0);return}
+ if(id==="training"){fromList=false;setTab("training");app.innerHTML=TRN.view();document.title="Training · Coach";TRN.bind();window.scrollTo(0,0);return}
+ if(id==="tracker"){fromList=false;setTab("tracker");app.innerHTML=TR.view();document.title="Tracker · Coach";TR.bind();window.scrollTo(0,0);return}
  setTab("rezepte");
- if(r){app.innerHTML=detail(r);document.title=r.titel+" · Rezeptbuch";bindDetail(r);window.scrollTo(0,0)}
- else{fromList=false;app.innerHTML=list();document.title="Rezeptbuch";cards();bindList();window.scrollTo(0,listY)}
+ if(r){app.innerHTML=detail(r);document.title=r.titel+" · Coach";bindDetail(r);window.scrollTo(0,0)}
+ else{fromList=false;app.innerHTML=list();document.title="Coach";cards();bindList();window.scrollTo(0,listY)}
 }
 const openRecipe=id=>{listY=window.scrollY;fromList=true;location.hash=id};
 function bindList(){
@@ -390,6 +391,7 @@ function bindList(){
  app.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.cat;app.querySelectorAll("[data-cat]").forEach(c=>c.setAttribute("aria-pressed",c===b));saveList();cards()}));
  app.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.q;quick[k]=!quick[k];b.setAttribute("aria-pressed",quick[k]);saveList();cards()}));
  document.getElementById("sort").addEventListener("change",e=>{sort=e.target.value;saveList();cards()});
+ document.getElementById("vbtn").addEventListener("click",e=>{big=!big;saveList();const b=e.currentTarget;b.setAttribute("aria-pressed",big);b.setAttribute("aria-label",big?"Kompakte Karten zeigen":"Große Karten zeigen");b.innerHTML=VICON(big);document.getElementById("grid").classList.toggle("compact",!big)});
  document.getElementById("count").addEventListener("click",e=>{if(e.target.id!=="reset")return;filter="Alle";query="";quick={};saveList();listY=0;render()});
  const cur=app.querySelector('[data-cat][aria-pressed="true"]');if(cur&&cur.dataset.cat!=="Alle")cur.scrollIntoView({block:"nearest",inline:"center"});
  const grid=document.getElementById("grid");

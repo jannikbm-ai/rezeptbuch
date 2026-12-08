@@ -1,4 +1,4 @@
-/* Rezeptbuch: Trainingsplan. Wird von app.js mit createTraining(ctx) gestartet.
+/* Coach: Trainingsplan. Wird von app.js mit createTraining(ctx) gestartet.
    Daten bleiben auf dem Gerät (localStorage "rb-training"). */
 window.createTraining=function(ctx){
 const {esc,store,toast}=ctx;

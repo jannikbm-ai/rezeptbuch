@@ -1,4 +1,4 @@
-/* Rezeptbuch: Auswertung (Ernährung und Training) mit selbst gezeichneten SVG-Diagrammen, dazu Datensicherung.
+/* Coach: Auswertung (Ernährung und Training) mit selbst gezeichneten SVG-Diagrammen, dazu Datensicherung.
    Liest die Daten von Tracker und Training direkt aus dem Gerätespeicher. */
 window.createAnalyse=function(ctx){
 const {esc,store,toast}=ctx;
@@ -159,11 +159,11 @@ function trainingView(){
 function exportData(){
  const data={app:"rezeptbuch",version:1,erstellt:new Date().toISOString(),daten:{}};
  BACKUP_KEYS.forEach(k=>{const v=store.get(k,null);if(v!=null)data.daten[k]=v});
- const txt=JSON.stringify(data,null,1),name=`rezeptbuch-sicherung-${dkey(new Date())}.json`;
+ const txt=JSON.stringify(data,null,1),name=`coach-sicherung-${dkey(new Date())}.json`;
  const msg=t=>{document.getElementById("bmsg").textContent=t};
  try{
   const file=new File([txt],name,{type:"application/json"});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Rezeptbuch-Sicherung"}).then(()=>msg("Sicherung erstellt."),e=>{if(e&&e.name!=="AbortError")msg("Teilen hat nicht geklappt.")});return}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Coach-Sicherung"}).then(()=>msg("Sicherung erstellt."),e=>{if(e&&e.name!=="AbortError")msg("Teilen hat nicht geklappt.")});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   msg(`Sicherung „${name}“ wurde heruntergeladen.`);
  }catch(e){msg("Die Sicherung lässt sich hier nicht speichern. Öffne die App über ihren eigenen Link.")}
@@ -173,7 +173,7 @@ function importFile(file){
  if(!file)return;if(file.size>5e6){msg("Die Datei ist zu groß für eine Sicherung.");return}
  const rd=new FileReader();
  rd.onload=()=>{let d;try{d=JSON.parse(rd.result)}catch(e){msg("Die Datei ist keine gültige Sicherung.");return}
-  if(!d||d.app!=="rezeptbuch"||typeof d.daten!=="object"||!d.daten){msg("Die Datei ist keine Sicherung aus dem Rezeptbuch.");return}
+  if(!d||d.app!=="rezeptbuch"||typeof d.daten!=="object"||!d.daten){msg("Die Datei ist keine Sicherung aus Coach.");return}
   const tk=d.daten["rb-tracker"],tn=d.daten["rb-training"];
   const nDays=tk&&tk.days?Object.keys(tk.days).length:0,nSess=tn&&Array.isArray(tn.sessions)?tn.sessions.length:0;
   box.innerHTML=`<div class="confirm"><p>Sicherung vom ${esc(new Date(d.erstellt).toLocaleDateString("de-DE"))}: ${nDays} Tage im Tracker, ${nSess} Trainings. Die Daten auf diesem Gerät werden dadurch ersetzt.</p><div class="acts"><button class="gbtn" id="bok">Ersetzen</button><button class="mini" id="bno">Abbrechen</button></div></div>`;

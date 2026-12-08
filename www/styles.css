@@ -318,3 +318,37 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .confirm{margin-top:12px;background:var(--t-yellow);border-radius:14px;padding:12px 14px}.confirm p{margin:0 0 8px}
 .tabbar button{flex:0 1 160px;font-size:12px}
+/* Logo: das o ist eine Hantelscheibe */
+.logo{display:inline-flex;align-items:baseline;white-space:nowrap}
+.logo .plate{width:.6em;height:.6em;margin:0 .02em 0 .03em;align-self:baseline;transform:translateY(.03em)}
+/* Kompakte Rezeptkarten: etwa vier auf einen Blick */
+.grid.compact{grid-template-columns:repeat(auto-fill,minmax(min(46%,200px),1fr));gap:12px}
+.compact .card{border-radius:16px}
+.compact .cbody{padding:10px 12px 12px;gap:4px}
+.compact .cbody h3{font-size:17px;line-height:1.15}
+.compact .cbody p,.compact .tags{display:none}
+.compact .meta{font-size:12.5px;gap:4px 8px;padding-top:4px}
+.compact .prot{padding:1px 8px}
+.compact .fav{width:40px;height:40px;top:6px;right:6px}
+.compact .fav svg{width:19px;height:19px}
+.compact .pic svg{width:78%}
+.vbtn{min-height:44px}
+@media(max-width:600px){.bar2{flex-wrap:wrap}.bar2 .sort{flex:1 1 140px}.top h1 .logo{font-size:44px}}
+.vbtn{width:44px;height:44px;min-height:44px;flex:none;border:1px solid var(--line);background:var(--chip);border-radius:12px;display:grid;place-items:center;color:var(--ink)}
+.vbtn svg{width:20px;height:20px}
+.grid.compact{grid-template-columns:repeat(auto-fill,minmax(min(46%,170px),1fr))}
+.compact .pic{aspect-ratio:16/11}
+@media(max-width:600px){
+ .top{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:16px}.top .wrap{gap:10px}.top h1 .logo{font-size:40px}
+ .chips{padding-top:12px;padding-bottom:2px}.tools{padding-top:4px}
+ .bar2{margin-top:8px}.bar2 .sort{flex:1 1 auto}.bar2 .count{white-space:nowrap}
+ .grid{padding-top:12px}}
+@media(max-width:600px){
+ .lhead{grid-template-columns:auto minmax(0,1fr)!important;align-items:center!important;gap:12px!important}
+ .top h1 .logo{font-size:34px}
+ .top:has(.lhead){padding-bottom:14px}
+ .compact .pic{aspect-ratio:2/1}
+ .compact .cbody h3{font-size:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .compact .meta{flex-wrap:nowrap;font-size:12px;gap:6px;white-space:nowrap}
+ .compact .meta>span:nth-child(3){display:none}
+ .compact .pic{min-height:0;overflow:hidden}.compact .pic svg{height:88%;width:auto;max-height:88%}}

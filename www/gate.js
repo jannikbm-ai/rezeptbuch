@@ -1,4 +1,4 @@
-/* Rezeptbuch: Zugang nur mit Einladungscode. Die Rezepte sind mit dem Code verschlüsselt (AES-GCM, Schlüssel per PBKDF2). */
+/* Coach: Zugang nur mit Einladungscode. Die Rezepte sind mit dem Code verschlüsselt (AES-GCM, Schlüssel per PBKDF2). */
 {
 const app=document.getElementById("app"),KEY="rb-code";
 const ls={get(){try{return localStorage.getItem(KEY)}catch(e){return null}},set(v){try{localStorage.setItem(KEY,v)}catch(e){}}};
@@ -12,13 +12,13 @@ async function unlock(code){
 }
 const norm=s=>s.trim().toLowerCase().replace(/\s+/g,"-");
 function form(err){
- app.innerHTML=`<header class="top gate"><div class="wrap"><div><h1>Rezeptbuch</h1><p>Dieses Rezeptbuch ist nur für eingeladene Gäste. Gib den Einladungscode ein, den du bekommen hast.</p></div></div></header>
+ app.innerHTML=`<header class="top gate"><div class="wrap"><div><h1><span class="logo" role="img" aria-label="Coach"><span aria-hidden="true">C</span><svg class="plate" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="lg2"><rect width="100" height="100" fill="#fff"/><circle cx="50" cy="50" r="11" fill="#000"/><circle cx="50" cy="50" r="36" fill="none" stroke="#000" stroke-width="3.5"/><circle cx="50" cy="26" r="6" fill="#000"/><circle cx="29.2" cy="62" r="6" fill="#000"/><circle cx="70.8" cy="62" r="6" fill="#000"/></mask></defs><circle cx="50" cy="50" r="48" fill="currentColor" mask="url(#lg2)"/></svg><span aria-hidden="true">ach</span></span></h1><p>Coach ist nur für eingeladene Gäste. Gib den Einladungscode ein, den du bekommen hast.</p></div></div></header>
  <main class="wrap"><div class="gform" id="gf"><label for="gc">Einladungscode</label>
  <div class="grow"><input id="gc" name="code" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="z. B. wort-wort-123" enterkeyhint="go"><button class="gbtn" type="button" id="gb">Öffnen</button></div>
  <p class="gmsg" id="gm" role="alert">${err||""}</p><p class="sample">Der Code wird nur auf diesem Gerät gespeichert, du gibst ihn also nur einmal ein.</p></div></main>`;
  const b=document.getElementById("gb"),inp=document.getElementById("gc"),m=document.getElementById("gm");
  const go=async()=>{const c=norm(inp.value);if(!c){inp.focus();return}b.disabled=true;m.textContent="Einen Moment …";
-  try{const r=await unlock(c);ls.set(c);start(r)}catch(x){m.textContent=window.crypto&&crypto.subtle?"Der Code stimmt leider nicht. Achte auf die Bindestriche.":"Dieser Browser kann die Rezepte nicht öffnen. Bitte Safari oder Chrome nehmen."}b.disabled=false};
+  try{const r=await unlock(c);ls.set(c);start(r)}catch(x){m.textContent=window.crypto&&crypto.subtle?"Der Code stimmt leider nicht. Achte auf die Bindestriche.":"Dieser Browser kann die App nicht öffnen. Bitte Safari oder Chrome nehmen."}b.disabled=false};
  b.addEventListener("click",go);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go()}});
 }
 function start(r){window.startRezeptbuch(r)}

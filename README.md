@@ -1,6 +1,6 @@
-# Rezeptbuch
+# Coach
 
-Ein persönliches Rezeptbuch als App für iPhone, iPad und Browser. Jedes Rezept hat Zutaten mit Portionsrechner, Nährwerte und abhakbare Schritte. Dazu gibt es Suche, Filter und Favoriten. Die App funktioniert offline, braucht kein Konto und sendet keine Daten.
+Coach ist eine persönliche App für iPhone, iPad und Browser: Rezeptbuch, Kalorientracker, Trainingsplan und Auswertung. Jedes Rezept hat Zutaten mit Portionsrechner, Nährwerte und abhakbare Schritte. Dazu gibt es Suche, Filter und Favoriten. Die App funktioniert offline, braucht kein Konto und sendet keine Daten.
 
 ## Aufbau
 
@@ -56,7 +56,7 @@ npm run ios:sync
 npm run ios:open        # öffnet Xcode
 ```
 
-In Xcode unter „Signing & Capabilities“ dein Team wählen und die Bundle-ID (`de.rezeptbuch.app` ist ein Platzhalter) auf eine eigene ändern, auch in `capacitor.config.json`. Danach über Product → Archive zu TestFlight hochladen.
+In Xcode unter „Signing & Capabilities“ dein Team wählen und die Bundle-ID (`de.coach.app` ist ein Platzhalter) auf eine eigene ändern, auch in `capacitor.config.json`. Danach über Product → Archive zu TestFlight hochladen.
 
 ## Vor einer Veröffentlichung im App Store
 
