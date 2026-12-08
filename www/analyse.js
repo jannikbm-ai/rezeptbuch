@@ -16,7 +16,7 @@ const daysBack=n=>{const out=[],d=new Date();d.setHours(12);for(let i=n-1;i>=0;i
 const tracker=()=>Object.assign({goals:{kcal:2000,prot:120},days:{}},store.get("rb-tracker",{})||{});
 const training=()=>Object.assign({sessions:[],custom:[]},store.get("rb-training",{})||{});
 const exName=(k,tr)=>k.startsWith("lib:")?k.slice(4):((tr.custom.find(c=>c.key===k)||{}).name||"Eigene Übung");
-const exType=(k,tr)=>{const c=tr.custom.find(c=>c.key===k);if(c)return c.type;return /Plank/.test(k)?"z":/Liegestütze|^lib:Dips$|Klimmzüge|Rückenstrecker|Crunches$|Beinheben|Russian|Ab Wheel|Dips an der Bank/.test(k)?"k":"g"};
+const exType=(k,tr)=>{const c=tr.custom.find(c=>c.key===k);if(c)return c.type;const l=(window.RB_EXLIB||[]).find(e=>e.key===k);if(l)return l.type;return /Plank/.test(k)?"z":/Liegestütze|^lib:Dips$|Klimmzüge|Rückenstrecker|Crunches$|Beinheben|Russian|Ab Wheel|Dips an der Bank/.test(k)?"k":"g"};
 const sessDay=s=>dkey(new Date(s.end||s.start));
 
 /* ===== Diagramme ===== */
