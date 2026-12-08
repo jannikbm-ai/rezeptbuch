@@ -64,7 +64,17 @@ function done(set){if(!inp)return;const el=inp;
 function close(){if(!box)return;box.remove();box=null;cols=[];document.body.classList.remove("noscroll");document.removeEventListener("keydown",onKey);
  const el=inp;inp=null;if(el&&el.isConnected)el.focus({preventScroll:true})}
 
-document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("input[data-wheel]");if(!el)return;e.preventDefault();el.blur();open(el)});
+/* Ziel eines Tipps: das Gewichtsfeld selbst oder ein <label>, das genau ein Gewichtsfeld enthält
+   (z. B. "kg" über dem Startgewicht im Training-Editor). */
+const target=t=>{if(!t||!t.closest||(box&&box.contains(t)))return null;const el=t.closest("input[data-wheel]");if(el)return el;
+ const lb=t.closest("label"),w=lb&&lb.querySelectorAll("input[data-wheel]");return w&&w.length===1?w[0]:null};
+/* iPhone: direkt beim Loslassen öffnen. So kann Safari das schreibgeschützte Feld nicht erst fokussieren
+   oder den Tipp aufs Label verschlucken. Wer nur scrollt (Finger bewegt), öffnet nichts. */
+let tx=0,ty=0,lastTouch=0;
+document.addEventListener("touchstart",e=>{const p=e.touches[0];if(p){tx=p.clientX;ty=p.clientY}},{passive:true});
+document.addEventListener("touchend",e=>{const el=target(e.target);if(!el)return;const p=e.changedTouches[0];
+ if(p&&Math.hypot(p.clientX-tx,p.clientY-ty)>10)return;e.preventDefault();lastTouch=Date.now();el.blur();open(el)},{passive:false});
+document.addEventListener("click",e=>{const el=target(e.target);if(!el)return;e.preventDefault();if(Date.now()-lastTouch<800)return;el.blur();open(el)});
 document.addEventListener("keydown",e=>{const el=e.target;if(box||!el.matches||!el.matches("input[data-wheel]"))return;
  if(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"){e.preventDefault();open(el)}});
 window.rbWheel={open};
