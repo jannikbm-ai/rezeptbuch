@@ -480,3 +480,8 @@ input[data-wheel]{cursor:pointer;caret-color:transparent}
 .wlist li.on{color:var(--ink);font-weight:700;font-size:26px}
 .wlist:focus-visible{box-shadow:inset 0 0 0 2px var(--navy);border-radius:12px}
 .wunit{position:absolute;top:50%;left:calc(50% + 34px);transform:translateY(-50%);font-weight:600;color:var(--ink);pointer-events:none}
+/* Übungen im laufenden Training entfernen / hinzufügen */
+.mini.rmex{margin-left:auto;color:var(--soft)}
+.mini.rmex.warn{color:var(--red);border-color:var(--red);background:none}
+.tplck{margin:0 0 10px;font-size:15px}
+@media(min-width:760px){#runadd,.trn>.note{grid-column:1/-1}}

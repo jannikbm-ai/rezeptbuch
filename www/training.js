@@ -157,7 +157,7 @@ const volume=s=>Object.entries(s.sets).reduce((v,[k,sets])=>v+sets.filter(x=>x.d
 const doneCount=s=>Object.values(s.sets).reduce((v,sets)=>v+sets.filter(x=>x.done).length,0);
 
 /* ===== Ansichten ===== */
-let V=T.active?"run":"home",editId=null,draft=null;
+let V=T.active?"run":"home",editId=null,draft=null,rmAsk=null;
 const cur=()=>V==="esess"?draft:T.active;
 const sortSessions=()=>T.sessions.sort((a,b)=>(a.end||a.start)-(b.end||b.start));
 const app=()=>document.getElementById("trbody");
@@ -217,19 +217,25 @@ function runView(){
    ${e.type==="z"?"<span></span>":`<input data-f="w" readonly inputmode="none" data-wheel data-wdef="${e.type==="k"?0:20}" aria-label="Satz ${i+1} Gewicht in kg" placeholder="${pv&&pv.w?String(pv.w).replace(".",","):e.type==="k"?"0":""}" value="${x.w!=null?String(x.w).replace(".",","):""}">`}
    <input data-f="r" inputmode="numeric" aria-label="Satz ${i+1} ${unitR(e)}" placeholder="${pv?pv.r:""}" value="${x.r!=null?x.r:""}">
    <button class="chk" data-done="${i}" aria-pressed="${!!x.done}" aria-label="Satz ${i+1} geschafft">✓</button></div>`}).join("")}</div>
-  <div class="acts"><button class="mini" data-addset="${esc(k)}">+ Satz</button>${sets.length>1?`<button class="mini" data-rmset="${esc(k)}">Letzten Satz entfernen</button>`:""}</div></section>`}).join("")}
+  <div class="acts"><button class="mini" data-addset="${esc(k)}">+ Satz</button>${sets.length>1?`<button class="mini" data-rmset="${esc(k)}">Letzten Satz entfernen</button>`:""}${(()=>{const n=sets.filter(x=>x.done).length,ask=rmAsk===k&&n;return `<button class="mini rmex${ask?" warn":""}" data-rmex="${esc(k)}" aria-label="${ask?"":`${esc(e.name)} aus diesem Training entfernen`}">${ask?`Wirklich entfernen? ${n} ${n===1?"Satz ist":"Sätze sind"} abgehakt`:"Übung entfernen"}</button>`})()}</div></section>`}).join("")}
+ ${order.length?"":`<p class="note">Keine Übungen mehr in diesem Training.</p>`}
+ <button class="addbtn" id="runadd">+ Übung hinzufügen</button>
  <div class="acts runacts">${ed?`<button class="gbtn" id="ssave">Änderungen speichern</button><button class="mini" id="sback">Abbrechen</button><button class="mini" data-delsess="${esc(s.id)}">Training löschen</button>`:`<button class="gbtn" id="finish">Training beenden</button><button class="mini" id="cancel">Training abbrechen</button>`}</div>`;
 }
 
 /* ===== Aktionen ===== */
+/* Startsätze: Werte vom letzten Training, sonst Startwerte aus dem Trainingstag, sonst 3 leere Sätze */
+function initSets(k,p,skipId,before){const l=lastSets(k,skipId,before),t=((p&&p.target)||{})[k]||{};
+ return l?l.sets.map(x=>({w:x.w!=null?x.w:null,r:x.r!=null?x.r:null,done:false})):[...Array(t.s||3)].map(()=>({w:t.w!=null?t.w:null,r:t.r!=null?t.r:null,done:false}))}
 function startPlan(id){
  const p=T.plans.find(x=>x.id===id);if(!p||!p.ex.length)return;
  const s={id:uid(),planId:p.id,planName:p.name,start:Date.now(),order:[...p.ex],sets:{}};
- p.ex.forEach(k=>{const l=lastSets(k),t=(p.target||{})[k]||{};s.sets[k]=l?l.sets.map(x=>({w:x.w!=null?x.w:null,r:x.r!=null?x.r:null,done:false})):[...Array(t.s||3)].map(()=>({w:t.w!=null?t.w:null,r:t.r!=null?t.r:null,done:false}))});
+ p.ex.forEach(k=>{s.sets[k]=initSets(k,p)});
  T.active=s;save();V="run";draw();window.scrollTo(0,0);
 }
 function onClick(e){
  const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
+ if(rmAsk&&d.rmex!==rmAsk){rmAsk=null;const w=app().querySelector(".rmex.warn");if(w){w.classList.remove("warn");w.textContent="Übung entfernen"}}
  if(d.main){const p=T.plans.find(x=>x.id===d.main);if(!p)return;
   if(!p.main&&T.plans.filter(x=>x.main).length>=3){toast("Du hast schon drei Haupttrainings. Entferne zuerst bei einem den Stern.");return}
   p.main=!p.main;save();draw();toast(p.main?`„${p.name}“ ist jetzt ein Haupttraining.`:`„${p.name}“ ist kein Haupttraining mehr.`)}
@@ -253,6 +259,12 @@ function onClick(e){
   else{const [k]=p.ex.splice(i,1);save();draw();toast(`„${ex(k).name}“ entfernt.`,()=>{p.ex.splice(i,0,k);save();draw()});return}
   save();draw()}
  else if(b.id==="pick")openPicker();
+ else if(b.id==="runadd")openPicker(true);
+ else if(d.rmex){const s=cur(),k=d.rmex,n=exDone(s,k);
+  if(n&&rmAsk!==k){rmAsk=k;b.classList.add("warn");b.textContent=`Wirklich entfernen? ${n} ${n===1?"Satz ist":"Sätze sind"} abgehakt`;b.setAttribute("aria-label","");return}
+  rmAsk=null;const ord=s.order||(s.order=[...new Set(Object.keys(s.sets))]),oi=ord.indexOf(k),sets=s.sets[k];
+  if(oi>=0)ord.splice(oi,1);delete s.sets[k];save();const y=window.scrollY;draw();window.scrollTo(0,y);
+  toast(`„${ex(k).name}“ aus diesem Training entfernt.`,()=>{const o=s.order||(s.order=[]);if(!o.includes(k))o.splice(oi<0?o.length:Math.min(oi,o.length),0,k);s.sets[k]=sets;save();const y2=window.scrollY;draw();window.scrollTo(0,y2)})}
  else if(b.id==="delplan"){const i=T.plans.findIndex(x=>x.id===editId);if(i<0)return;const [gone]=T.plans.splice(i,1);save();V="home";draw();
   toast(`„${gone.name}“ gelöscht.`,()=>{T.plans.splice(i,0,gone);save();draw()})}
  else if(d.addset){const s=cur(),list=s.sets[d.addset]||(s.sets[d.addset]=[]);const pr=list[list.length-1];list.push({w:pr?pr.w:null,r:pr?pr.r:null,done:false});save();draw()}
@@ -316,16 +328,23 @@ function bind(){draw();const b=app();b.addEventListener("click",onClick);b.addEv
 let sheet=null,P=null,unfit=null;
 function closePicker(){if(!sheet)return;if(unfit)unfit();unfit=null;sheet.remove();sheet=null;document.body.classList.remove("noscroll");document.removeEventListener("keydown",onKey)}
 const onKey=e=>{if(e.key==="Escape")closePicker()};
-function openPicker(){
- const p=T.plans.find(x=>x.id===editId);if(!p)return;
- P={q:"",g:"Alle",sel:new Set(),form:false};
+function openPicker(run){
+ const s=run?cur():null,p=run?(s&&T.plans.find(x=>x.id===s.planId)):T.plans.find(x=>x.id===editId);if(run?!s:!p)return;
+ const tplOk=run&&V==="run"&&p;
+ P={q:"",g:"Alle",sel:new Set(),form:false,run:!!run,tpl:false,has:k=>run?((s.order||[]).includes(k)||!!s.sets[k]):p.ex.includes(k)};
  sheet=document.createElement("div");sheet.className="sheet";sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Übungen auswählen");
- sheet.innerHTML=`<div class="sbox"><div class="shead"><b class="smeal">Übungen für ${esc(p.name)}</b><button class="sclose" id="pclose" aria-label="Schließen">×</button></div><div class="sinner" id="pinner"></div>
- <div class="sfoot"><button class="gbtn wide" id="padd" disabled>Hinzufügen</button></div></div>`;
+ sheet.innerHTML=`<div class="sbox"><div class="shead"><b class="smeal">${run?"Übung zum Training hinzufügen":`Übungen für ${esc(p.name)}`}</b><button class="sclose" id="pclose" aria-label="Schließen">×</button></div><div class="sinner" id="pinner"></div>
+ <div class="sfoot">${tplOk?`<label class="mainck tplck"><input type="checkbox" id="ptpl"> Auch dauerhaft in „${esc(p.name)}“ übernehmen</label>`:""}<button class="gbtn wide" id="padd" disabled>Hinzufügen</button></div></div>`;
  document.body.appendChild(sheet);unfit=window.rbFitSheet(sheet);document.body.classList.add("noscroll");document.addEventListener("keydown",onKey);
  sheet.addEventListener("click",e=>{if(e.target===sheet)closePicker()});
  sheet.querySelector("#pclose").addEventListener("click",closePicker);
- sheet.querySelector("#padd").addEventListener("click",()=>{const n=P.sel.size;P.sel.forEach(k=>{if(!p.ex.includes(k))p.ex.push(k)});save();closePicker();draw();toast(`${n} ${n===1?"Übung":"Übungen"} hinzugefügt.`)});
+ const tc=sheet.querySelector("#ptpl");if(tc)tc.addEventListener("change",()=>{P.tpl=tc.checked});
+ sheet.querySelector("#padd").addEventListener("click",()=>{const n=P.sel.size,keys=[...P.sel];
+  if(run){const ed=V==="esess",o=s.order||(s.order=[...new Set(Object.keys(s.sets))]);
+   keys.forEach(k=>{if(!o.includes(k))o.push(k);if(!s.sets[k])s.sets[k]=initSets(k,p,s.id,ed?(s.end||s.start):0);if(P.tpl&&p&&!p.ex.includes(k))p.ex.push(k)});
+   const tpl=P.tpl;save();closePicker();draw();setTimeout(()=>goEx(keys[0]),80);
+   toast(`${n} ${n===1?"Übung":"Übungen"} hinzugefügt${tpl?` und in „${p.name}“ gespeichert`:" (nur für dieses Training)"}.`);return}
+  P.sel.forEach(k=>{if(!p.ex.includes(k))p.ex.push(k)});save();closePicker();draw();toast(`${n} ${n===1?"Übung":"Übungen"} hinzugefügt.`)});
  const inner=sheet.querySelector("#pinner");
  inner.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.g){P.g=b.dataset.g;paintPicker()}
@@ -341,9 +360,9 @@ function updateAdd(){const b=sheet.querySelector("#padd"),n=P.sel.size;b.disable
 /* Suche ohne Rücksicht auf Groß-/Kleinschreibung, Umlaute, Leer- und Bindestriche: "preacher curl" findet "Preacher Curls" */
 const fold=t=>String(t).toLowerCase().replace(/ß/g,"ss").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 function list(){
- const p=T.plans.find(x=>x.id===editId),q=fold(P.q);
+ const q=fold(P.q);
  const items=allEx().filter(e=>(P.g==="Alle"||e.group===P.g)&&(!q||fold(e.name+" "+e.group+" "+(e.aka||"")).includes(q)));
- return items.length?`<ul class="rlist">${items.map(e=>{const has=p.ex.includes(e.key);return `<li><label class="pitem${has?" has":""}"><input type="checkbox" data-k="${esc(e.key)}"${P.sel.has(e.key)?" checked":""}${has?" disabled":""}><span><b>${esc(e.name)}</b><small>${esc(e.group)}${e.type==="k"?", Körpergewicht":e.type==="z"?", auf Zeit":""}${has?", schon im Plan":""}${q&&e.aka&&!fold(e.name+" "+e.group).includes(q)?` · auch: ${esc(e.aka)}`:""}</small></span></label></li>`}).join("")}</ul>`:`<p class="empty">Keine Übung gefunden. Leg sie unten als eigene Übung an.</p>`;
+ return items.length?`<ul class="rlist">${items.map(e=>{const has=P.has(e.key);return `<li><label class="pitem${has?" has":""}"><input type="checkbox" data-k="${esc(e.key)}"${P.sel.has(e.key)?" checked":""}${has?" disabled":""}><span><b>${esc(e.name)}</b><small>${esc(e.group)}${e.type==="k"?", Körpergewicht":e.type==="z"?", auf Zeit":""}${has?(P.run?", schon im Training":", schon im Plan"):""}${q&&e.aka&&!fold(e.name+" "+e.group).includes(q)?` · auch: ${esc(e.aka)}`:""}</small></span></label></li>`}).join("")}</ul>`:`<p class="empty">Keine Übung gefunden. Leg sie unten als eigene Übung an.</p>`;
 }
 function paintPicker(){
  const inner=sheet.querySelector("#pinner");
