@@ -16,6 +16,7 @@ const VICON=big=>big?`<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y
 const saveList=()=>store.set("rb-list",{filter,query,sort,quick,big});
 const norm=s=>String(s).toLowerCase().replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"ss").replace(/ae/g,"a").replace(/oe/g,"o").replace(/ue/g,"u").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const isVeg=r=>r.tags.some(t=>/vegetarisch|vegan/i.test(t));
+const isVegan=r=>r.tags.some(t=>/^vegan$/i.test(t));
 const QUICK=[["veg","Vegetarisch",isVeg],["prot","Ab 30 g Eiweiß",r=>r.naehrwerte.eiweiss>=30],["fast","Bis 30 Min.",r=>!r.zeitText&&r.zeit<=30]];
 const SORTS=[["standard","Standard"],["eiweiss","Meiste Eiweiß"],["kcal","Wenigste kcal"],["zeit","Schnellste zuerst"],["az","A bis Z"]];
 const minutes=r=>r.zeitText?Math.max(r.zeit||0,600):r.zeit;
@@ -289,7 +290,13 @@ Object.assign(ILLU,{
  tortilla:()=>plateSvg(106,{kind:"spaetzle",cnt:1,sz:.01,sauce:[["#f2c94c",48,4,40],["#e0ae28",40,4,36]],bits:[["crumb","#fff0b0","#d9b95a",16,30,3.4]]}),
  puffer:()=>plateSvg(107,{kind:"spaetzle",cnt:1,sz:.01,bits:[["cube","#d9a443","#9a6a18",6,38,17],["crumb","#f3d58a","#b9892a",14,36,2.6],["leaf","#3f8f3a","#2f6b2a",4,34,8]],sauce:[["#fffdf8",12,6,18]]}),
  gratin:()=>plateSvg(108,{kind:"spaetzle",cnt:1,sz:.01,sauce:[["#e6b44a",46,4,40],["#c98a2a",30,4,32]],bits:[["crumb","#fff4c8","#d8b858",14,32,3.6],["leaf","#2f7d3b","#5aa860",5,30,8]]}),
- broetchen:()=>tray(1)});
+ broetchen:()=>tray(1),
+ kaltertofu:()=>plateSvg(109,{kind:"spaetzle",cnt:1,sz:.01,sauce:[["#6b3a16",10,5,34]],bits:[["cube","#fffdf8","#e3d9c6",8,26,26],["slice","#d6efb0","#3f8f3a",22,40,2.8],["dot","#c98a2a","",10,40,1.6]]}),
+ linsensalat:()=>plateSvg(110,{kind:"spaetzle",cnt:300,sz:.42,d:"#3f4a26",l:"#7c8a4c",bits:[["cube","#f08a24","#c4620f",14,42,4],["leaf","#2f7d3b","#5aa860",8,40,7],["crumb","#e9d2e6","#a8789e",10,40,2.4]]}),
+ dubu:()=>plateSvg(111,{kind:"spaetzle",cnt:1,sz:.01,sauce:[["#b8401f",20,7,40],["#8a2a12",10,4,36]],bits:[["cube","#e8b04e","#9a5a18",7,28,28],["slice","#d6efb0","#3f8f3a",14,40,2.6],["dot","#fff4d0","",26,44,1.2],["dot","#c4361a","",18,44,.9]]}),
+ tempe:()=>plateSvg(112,{kind:"spaetzle",cnt:150,sz:.5,d:"#caa66a",l:"#fffaf0",bits:[["cube","#7a3612","#4a1e08",26,40,8],["line","#d8281a","",8,40,6],["crumb","#e9b8a0","#b07050",10,40,3]]}),
+ lenticchie:()=>plateSvg(113,{kind:"tube",d:"#c8962f",l:"#f3d684",sauce:[["#8a5a2a",60,3.2,46],["#6b4220",30,2.6,44]],bits:[["cube","#f08a24","#c4620f",8,42,3.6],["dot","#5a8a2a","",10,44,2]]}),
+ dal:()=>plateSvg(114,{kind:"spaetzle",cnt:1,sz:.01,sauce:[["#f2b632",50,5,42],["#e09a1a",24,4,38]],bits:[["line","#3f8f3a","",3,30,18],["leaf","#2f7d3b","#5aa860",8,40,7],["dot","#1e1a18","",26,40,1.1],["crumb","#a8241a","#6a1208",1,20,6]]})});
 const picture=(rz,alt)=>rz.bild?`<img src="${esc(rz.bild)}" alt="${esc(alt?rz.titel:"")}">`:(ILLU[rz.illu]||pasta)();
 
 /* ===== Hilfsfunktionen ===== */
@@ -306,7 +313,7 @@ const heart=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4
 
 /* ===== Übersicht ===== */
 function list(){
- const cats=["Alle","Favoriten",...new Set(REZEPTE.map(r=>r.kategorie))];if(!cats.includes(filter))filter="Alle";
+ const cats=["Alle","Favoriten",...new Set(REZEPTE.map(r=>r.kategorie))];if(REZEPTE.some(isVegan)&&!cats.includes("Vegan")){const i=cats.indexOf("Entdecken");cats.splice(i<0?cats.length:i+1,0,"Vegan")}if(!cats.includes(filter))filter="Alle";
  return `<header class="top"><div class="wrap lhead"><div><h1><span class="logo" role="img" aria-label="Coach"><span aria-hidden="true">C</span><svg class="plate" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="lg1"><rect width="100" height="100" fill="#fff"/><circle cx="50" cy="50" r="11" fill="#000"/><circle cx="50" cy="50" r="36" fill="none" stroke="#000" stroke-width="3.5"/><circle cx="50" cy="26" r="6" fill="#000"/><circle cx="29.2" cy="62" r="6" fill="#000"/><circle cx="70.8" cy="62" r="6" fill="#000"/></mask></defs><circle cx="50" cy="50" r="48" fill="currentColor" mask="url(#lg1)"/></svg><span aria-hidden="true">ACH</span></span></h1><p>Rezepte, Kalorien und Training an einem Ort.</p></div>
  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Suchen" aria-label="Rezepte durchsuchen" value="${esc(query)}"></label></div></header>
  <main class="wrap"><div class="chips one" role="toolbar" aria-label="Filter"><span class="cgroup" role="group" aria-label="Kategorien">${cats.map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${c===filter}">${esc(c)}</button>`).join("")}</span><span class="csep" aria-hidden="true"></span><span class="cgroup" role="group" aria-label="Schnellfilter">${QUICK.map(x=>`<button class="chip qchip" data-q="${x[0]}" aria-pressed="${!!quick[x[0]]}">${x[1]}</button>`).join("")}</span></div>
@@ -316,7 +323,7 @@ function list(){
 }
 function cards(){
  const terms=norm(query).split(/\s+/).filter(Boolean);
- const res=REZEPTE.filter(r=>(filter==="Alle"||(filter==="Favoriten"?isFav(r.id):r.kategorie===filter))&&
+ const res=REZEPTE.filter(r=>(filter==="Alle"||(filter==="Favoriten"?isFav(r.id):filter==="Vegan"?isVegan(r):r.kategorie===filter))&&
   QUICK.every(x=>!quick[x[0]]||x[2](r))&&
   (!terms.length||(t=>terms.every(w=>t.includes(w)))(norm([r.titel,r.kurz,r.beschreibung,r.kategorie,...r.tags,...r.zutaten.map(z=>z[2])].join(" ")))));
  const by={eiweiss:(a,b)=>b.naehrwerte.eiweiss-a.naehrwerte.eiweiss,kcal:(a,b)=>a.naehrwerte.kcal-b.naehrwerte.kcal,zeit:(a,b)=>minutes(a)-minutes(b),az:(a,b)=>a.titel.localeCompare(b.titel,"de")}[sort];
