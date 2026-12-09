@@ -192,7 +192,7 @@ function tgtRow(p,k){const e=ex(k),t=(p.target||{})[k]||{},last=lastSets(k),v=x=
  return `<div class="tgt"${last?' data-has="1"':""}><label>${e.type==="z"?"":`<span>${e.type==="k"?"Zusatz-kg":"kg"}</span><input readonly inputmode="none" data-wheel data-wdef="${e.type==="k"?0:20}" data-tk="${esc(k)}" data-tf="w" value="${v(t.w)}" placeholder="${e.type==="k"?"0":"–"}" aria-label="Startgewicht ${esc(e.name)}">`}</label>
  <label><span>Sätze</span><input inputmode="numeric" data-tk="${esc(k)}" data-tf="s" value="${v(t.s)}" placeholder="3" aria-label="Sätze ${esc(e.name)}"></label>
  <label><span>${e.type==="z"?"Sek.":"Wdh."}</span><input inputmode="numeric" data-tk="${esc(k)}" data-tf="r" value="${v(t.r)}" placeholder="${e.type==="z"?"30":"10"}" aria-label="${e.type==="z"?"Sekunden":"Wiederholungen"} ${esc(e.name)}"></label>
- ${last?`<small class="tnote">Beim Start gelten deine Werte vom letzten Training.</small>`:""}</div>`}
+ ${last?`<small class="tnote">Beim Start gelten deine Gewichte vom letzten Training.</small>`:""}</div>`}
 function editView(){
  const p=T.plans.find(x=>x.id===editId);if(!p){V="home";return homeView()}
  return `<button class="back2" id="eback">← Fertig</button>
@@ -208,7 +208,7 @@ function runView(){
  const order=[...new Set([...(s.order||[]),...Object.keys(s.sets)])];
  const dval=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
  return `<section class="box runhead"><div><h3>${esc(s.planName)}</h3>${ed?`<label class="amt">Datum<input type="date" id="sdate" value="${dval}" max="${(t=>t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"))(new Date())}"></label><p class="note">Ändere Gewichte, Wiederholungen oder Sätze. Nur abgehakte Sätze (✓) werden gespeichert.</p>`
-  :`<p class="note">Gestartet ${dstr(s.start)} um ${tstr(s.start)} Uhr. Die Werte vom letzten Mal sind schon eingetragen. Trägst du Wiederholungen ein, wird der Satz grün. Gleiche Werte wie letztes Mal bestätigst du mit ✓. Nicht gemachte Sätze werden beim Beenden einfach weggelassen.</p>`}</div></section>
+  :`<p class="note">Gestartet ${dstr(s.start)} um ${tstr(s.start)} Uhr. Die Gewichte vom letzten Mal sind schon eingetragen, die Wiederholungen vom letzten Mal stehen grau als Hinweis im Feld. Trägst du Wiederholungen ein, wird der Satz grün. Gleiche Werte wie letztes Mal bestätigst du mit ✓. Nicht gemachte Sätze werden beim Beenden einfach weggelassen.</p>`}</div></section>
  ${order.map(k=>{const e=ex(k),last=lastSets(k,s.id,ed?(s.end||s.start):0),sets=s.sets[k]||[];
   return `<section class="box exr" data-ex="${esc(k)}"><div class="mhead"><h3>${esc(e.name)}</h3><span>${esc(e.group)}</span></div>
   <p class="last">${last?`${ed?"Davor":"Letztes Mal"} (${dstr(last.date)}): ${last.sets.map(x=>setText(e,x)).join(" · ")}`:"Noch kein früheres Training mit dieser Übung."}</p>
@@ -224,9 +224,9 @@ function runView(){
 }
 
 /* ===== Aktionen ===== */
-/* Startsätze: Werte vom letzten Training, sonst Startwerte aus dem Trainingstag, sonst 3 leere Sätze */
+/* Startsätze: Gewichte vom letzten Training (Wiederholungen nur als Hinweis im Feld), sonst Startwerte aus dem Trainingstag, sonst 3 leere Sätze */
 function initSets(k,p,skipId,before){const l=lastSets(k,skipId,before),t=((p&&p.target)||{})[k]||{};
- return l?l.sets.map(x=>({w:x.w!=null?x.w:null,r:x.r!=null?x.r:null,done:false})):[...Array(t.s||3)].map(()=>({w:t.w!=null?t.w:null,r:t.r!=null?t.r:null,done:false}))}
+ return l?l.sets.map(x=>({w:x.w!=null?x.w:null,r:null,done:false})):[...Array(t.s||3)].map(()=>({w:t.w!=null?t.w:null,r:t.r!=null?t.r:null,done:false}))}
 function startPlan(id){
  const p=T.plans.find(x=>x.id===id);if(!p||!p.ex.length)return;
  const s={id:uid(),planId:p.id,planName:p.name,start:Date.now(),order:[...p.ex],sets:{}};
