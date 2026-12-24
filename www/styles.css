@@ -1,6 +1,6 @@
 /* VOICE clear, confident, sporty: a coach that keeps food and training together
    IDEA bold geometric lettering on calm light blue, like a poster for a training plan
-   PICTURE top-down plate illustrations on soft coloured fields; the logo's o is an apple with a dumbbell
+   PICTURE top-down plate illustrations on soft coloured fields; the logo's C is a kettlebell
    COLOUR deep navy ink and accents on light blue bands and a cool white ground; night is navy with light-blue type
    TYPE Outfit throughout: extra bold geometric for headings, regular for text
    LAYOUT overview: light-blue band with logo and search, chips, card grid; recipe: picture + title band, then ingredients/nutrition beside steps; phone stacks */
@@ -18,6 +18,7 @@
 --red:light-dark(#c4302b,#ff8a80);
 --basil:light-dark(#2f6b3a,#7fc28a);
 --saffron:light-dark(#b07400,#f4b10c);
+--logo-accent:light-dark(#2563c9,#c8ff3d);
 --focus:light-dark(#2563c9,#8fc0ff);
 --chip:light-dark(#e9f1fb,#172a49);
 --t-yellow:light-dark(#fce9b4,#3a3016);
@@ -321,10 +322,10 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .confirm{margin-top:12px;background:var(--t-blue);border-radius:14px;padding:12px 14px}.confirm p{margin:0 0 8px}
 .tabbar button{flex:0 1 160px;font-size:12px}
-/* Logo: das O ist ein Apfel mit Hantel */
+/* Logo: das C ist eine Kettlebell */
 .logo{display:inline-flex;align-items:baseline;white-space:nowrap}
 .logo{font-weight:800;letter-spacing:-.01em}
-.logo .apple{width:.86em;height:.958em;margin:0 .03em 0 .055em;align-self:baseline;transform:translateY(.02em)}.logo .leaf{fill:var(--basil)}
+.logo .cmark{width:.69em;height:1.009em;margin:0 .045em 0 0;align-self:baseline;transform:translateY(.03em)}
 /* Kompakte Rezeptkarten: etwa vier auf einen Blick */
 .grid.compact{grid-template-columns:repeat(auto-fill,minmax(min(46%,200px),1fr));gap:12px}
 .compact .card{border-radius:16px}
