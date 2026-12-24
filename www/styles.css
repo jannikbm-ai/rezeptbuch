@@ -1,6 +1,6 @@
 /* VOICE clear, confident, sporty: a coach that keeps food and training together
    IDEA bold geometric lettering on calm light blue, like a poster for a training plan
-   PICTURE top-down plate illustrations on soft coloured fields; the logo's o is a weight plate
+   PICTURE top-down plate illustrations on soft coloured fields; the logo's o is an apple with a dumbbell
    COLOUR deep navy ink and accents on light blue bands and a cool white ground; night is navy with light-blue type
    TYPE Outfit throughout: extra bold geometric for headings, regular for text
    LAYOUT overview: light-blue band with logo and search, chips, card grid; recipe: picture + title band, then ingredients/nutrition beside steps; phone stacks */
@@ -321,10 +321,10 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .confirm{margin-top:12px;background:var(--t-blue);border-radius:14px;padding:12px 14px}.confirm p{margin:0 0 8px}
 .tabbar button{flex:0 1 160px;font-size:12px}
-/* Logo: das o ist eine Hantelscheibe */
+/* Logo: das O ist ein Apfel mit Hantel */
 .logo{display:inline-flex;align-items:baseline;white-space:nowrap}
 .logo{font-weight:800;letter-spacing:-.01em}
-.logo .plate{width:.74em;height:.74em;margin:0 .03em;align-self:baseline;transform:translateY(.02em)}
+.logo .apple{width:.86em;height:.958em;margin:0 .03em 0 .055em;align-self:baseline;transform:translateY(.02em)}.logo .leaf{fill:var(--basil)}
 /* Kompakte Rezeptkarten: etwa vier auf einen Blick */
 .grid.compact{grid-template-columns:repeat(auto-fill,minmax(min(46%,200px),1fr));gap:12px}
 .compact .card{border-radius:16px}

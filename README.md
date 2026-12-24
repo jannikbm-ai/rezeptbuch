@@ -21,6 +21,7 @@ www/                  Die App selbst (läuft so, wie sie ist, ohne Build-Schritt
   sw.js               Service Worker (offline). Nach Änderungen VERSION erhöhen!
   datenschutz.html    Datenschutzerklärung (Vorlage, Angaben noch eintragen)
   impressum.html      Impressum (Vorlage, Angaben noch eintragen)
+logo/coach-icon.svg   Vorlage des App-Icons (Apfel mit Hantel), daraus sind alle PNG-Größen erzeugt
 rezepte/rezepte.js    ALLE REZEPTE im Klartext (NICHT im Git, liegt nur im Projektordner)
 scripts/verschluesseln.mjs  Verschlüsselt die Rezepte mit dem Code
 ios/                  Xcode-Projekt (Capacitor 9, Swift Package Manager)
